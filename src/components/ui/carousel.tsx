@@ -58,14 +58,11 @@ function Carousel({
     },
     plugins
   )
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false)
-  const [canScrollNext, setCanScrollNext] = React.useState(false)
-
-  const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return
-    setCanScrollPrev(api.canScrollPrev())
-    setCanScrollNext(api.canScrollNext())
-  }, [])
+  // حالة التمرير مشتقة من واجهة Embla مباشرة (مصدر الحقيقة) وتُعاد قراءتها عند select/reInit
+  const [, forceUpdate] = React.useReducer((n: number) => n + 1, 0)
+  const canScrollPrev = api?.canScrollPrev() ?? false
+  const canScrollNext = api?.canScrollNext() ?? false
+  const onSelect = React.useCallback(() => forceUpdate(), [])
 
   const scrollPrev = React.useCallback(() => {
     api?.scrollPrev()
@@ -95,12 +92,12 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
-    onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)
 
     return () => {
-      api?.off("select", onSelect)
+      api.off("reInit", onSelect)
+      api.off("select", onSelect)
     }
   }, [api, onSelect])
 

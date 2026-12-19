@@ -1,7 +1,7 @@
 'use client';
 
 // شاشة الإعدادات: أقسام عامة وخاصة بالمجمع + معاينة قبل الحفظ + استرجاع الافتراضي + تخصيص الحقول
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { useDropdowns } from '@/lib/use-dropdowns';
@@ -216,9 +216,14 @@ function SettingInput({ name, value, rule, isDefault, disabled, onChange }: {
   const label = SETTING_LABELS[name] ?? name;
   const isBool = typeof value === 'boolean';
   const isNum = typeof value === 'number';
-  // نص رقمي محلي: يسمح بمسح الحقل والكتابة تدريجياً — فرض Number فوراً كان يحوّل المسح إلى 0 مرفوض
+  // نص رقمي محلي: يسمح بمسح الحقل والكتابة تدريجياً — فرض Number فوراً كان يحوّل المسح إلى 0 مرفوض.
+  // عند تغيّر القيمة المحفوظة من الخارج (حفظ/تراجع/استرجاع) يُضبط النص أثناء الرسم بلا تأثير
   const [numText, setNumText] = useState(String(value));
-  useEffect(() => { setNumText(String(value)); }, [value]);
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setNumText(String(value));
+  }
   const options = rule?.oneOf;
   const hint = rule && rule.min != null ? `من ${rule.min} إلى ${rule.max}` : '';
   return (

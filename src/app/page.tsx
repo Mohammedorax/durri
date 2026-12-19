@@ -52,6 +52,11 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000 } },
 });
 
+/** تنقّل بتغيير الـ hash فقط (بلا إعادة تحميل) — خارج جسم المكوّن فلا يُعدَّل كائن عام أثناء الرسم */
+function goTo(hash: string) {
+  window.location.hash = hash;
+}
+
 export default function Home() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -69,7 +74,7 @@ function useHashRoute(): [string, (r: string) => void] {
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  const navigate = useCallback((r: string) => { window.location.hash = r; }, []);
+  const navigate = useCallback((r: string) => { goTo(r); }, []);
   return [route, navigate];
 }
 
@@ -198,7 +203,7 @@ function Shell({ route }: { route: string }) {
       // الحالية قد لا تكون متاحة في النطاق الجديد
       queryClient.clear();
       toast.success('تم تبديل النطاق النشط');
-      if (currentKey !== 'dashboard') window.location.hash = '#/dashboard';
+      if (currentKey !== 'dashboard') goTo('#/dashboard');
     } catch (e) { toast.error(errorMessage(e)); }
     finally { switching.current = false; }
   };

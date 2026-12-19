@@ -30,11 +30,14 @@ export function useAction<TArgs extends unknown[], TResult>(
 ) {
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
-  // أحدث نسخة من الدالة في مرجع: run ثابتة الهوية فلا تعاد تهيئتها مع كل رسم
+  // أحدث نسخة من الدالة في مرجع: run ثابتة الهوية فلا تعاد تهيئتها مع كل رسم.
+  // التحديث بعد الالتزام (وليس أثناء الرسم) — أي نقرة تحدث بعد انتهاء التأثيرات فترى آخر نسخة.
   const fnRef = useRef(fn);
-  fnRef.current = fn;
   const optsRef = useRef(opts);
-  optsRef.current = opts;
+  useEffect(() => {
+    fnRef.current = fn;
+    optsRef.current = opts;
+  });
 
   const run = useCallback(async (...args: TArgs): Promise<ActionResult<TResult>> => {
     if (lock.current) return { ok: false };

@@ -33,56 +33,62 @@ export default async function CertificatePrintPage({ params }: { params: Promise
   if (!ctx) {
     return <main className="p-10 text-center font-sans space-y-4"><p>هذه الصفحة متاحة للمسجلين فقط — سجّل الدخول إلى المنصة ثم عد إلى الشهادة.</p><a href="/#/certificates" className="text-brand underline underline-offset-4">العودة إلى المنصة</a></main>;
   }
+  // الجلب وحده داخل try/catch (بلا JSX): أخطاء الرسم يلتقطها error boundary لا هذا الالتقاط
+  let data: { cert: Awaited<ReturnType<typeof getCertificateForPrint>>; idn: Awaited<ReturnType<typeof resolvedPrintIdentity>> } | null = null;
   try {
-    const c = await getCertificateForPrint(ctx, id);
-    const title = c.title ?? KIND_TITLES[c.kind];
-    const body = KIND_BODY[c.kind](c.student.name, c.juzCount);
-    const grade = c.grade ? GRADE_LABELS[c.grade] : null;
+    const cert = await getCertificateForPrint(ctx, id);
     // هوية الطباعة المحلولة لقسم الشهادات: شعار/خط/لون عام مع تجاوز خاص بالشهادات (certificatePrint)
-    const idn = await resolvedPrintIdentity(c.complexId, 'certificatePrint');
-    const logoUrl = idn.showLogo ? idn.logoUrl : '';
-    // الشهادة الملغاة تبقى قابلة للمعاينة لكن لا تُطبع نظيفة أبداً: علامة مائية على الورق نفسه
-    const cancelled = Boolean(c.cancelledAt);
-    return (
-      <main className="cert-page">
-        <PrintButton />
-        <style>{certCss(idn.font, idn.accent)}</style>
-        <div className="cert-sheet">
-          <div className="cert-frame">
-            {cancelled ? <div className="cert-watermark" aria-hidden>ملغاة</div> : null}
-            <div className="cert-inner">
-              <header>
-                {logoUrl ? <img src={logoUrl} alt="" className="cert-logo" /> : null}
-                <p className="org">{c.student.mosque.complex.name}</p>
-                <p className="mosque">{c.student.mosque.name}</p>
-                <h1 className="title">{title}</h1>
-              </header>
-              <p className="granted">تُمنح هذه الشهادة إلى</p>
-              <h2 className="student">{c.student.name}</h2>
-              <p className="body">{body}</p>
-              {grade ? <p className="grade">التقدير: <b>{grade}</b></p> : null}
-              {c.exam ? <p className="examref">بالاستناد إلى الاختبار بتاريخ {dateAr(c.exam.date)}</p> : null}
-              <div className="signs">
-                <div className="sign"><span>معلم الحلقة</span><b>{c.student.halaqah?.teacher?.user.name ?? '—'}</b></div>
-                <div className="sign seal" aria-hidden>✦</div>
-                <div className="sign"><span>مدير المجمع</span><b>____________</b></div>
-              </div>
-              <footer>
-                <span>الرقم التسلسلي: {c.serial}</span>
-                <span>تاريخ الإصدار: {dateAr(c.issuedAt)}</span>
-              </footer>
-              {idn.footerText ? <p className="cert-extra">{idn.footerText}</p> : null}
-              {cancelled ? (
-                <p className="cert-cancel-note">هذه الشهادة أُلغيت بتاريخ {dateAr(c.cancelledAt)} ولا تُعتبر سارية</p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </main>
-    );
+    data = { cert, idn: await resolvedPrintIdentity(cert.complexId, 'certificatePrint') };
   } catch {
+    data = null;
+  }
+  if (!data) {
     return <main className="p-10 text-center font-sans space-y-4"><p>الشهادة غير موجودة أو خارج نطاقك.</p><a href="/#/certificates" className="text-brand underline underline-offset-4">العودة إلى قائمة الشهادات</a></main>;
   }
+  const { cert: c, idn } = data;
+  const title = c.title ?? KIND_TITLES[c.kind];
+  const body = KIND_BODY[c.kind](c.student.name, c.juzCount);
+  const grade = c.grade ? GRADE_LABELS[c.grade] : null;
+  const logoUrl = idn.showLogo ? idn.logoUrl : '';
+  // الشهادة الملغاة تبقى قابلة للمعاينة لكن لا تُطبع نظيفة أبداً: علامة مائية على الورق نفسه
+  const cancelled = Boolean(c.cancelledAt);
+  return (
+    <main className="cert-page">
+      <PrintButton />
+      <style>{certCss(idn.font, idn.accent)}</style>
+      <div className="cert-sheet">
+        <div className="cert-frame">
+          {cancelled ? <div className="cert-watermark" aria-hidden>ملغاة</div> : null}
+          <div className="cert-inner">
+            <header>
+              {logoUrl ? <img src={logoUrl} alt="" className="cert-logo" /> : null}
+              <p className="org">{c.student.mosque.complex.name}</p>
+              <p className="mosque">{c.student.mosque.name}</p>
+              <h1 className="title">{title}</h1>
+            </header>
+            <p className="granted">تُمنح هذه الشهادة إلى</p>
+            <h2 className="student">{c.student.name}</h2>
+            <p className="body">{body}</p>
+            {grade ? <p className="grade">التقدير: <b>{grade}</b></p> : null}
+            {c.exam ? <p className="examref">بالاستناد إلى الاختبار بتاريخ {dateAr(c.exam.date)}</p> : null}
+            <div className="signs">
+              <div className="sign"><span>معلم الحلقة</span><b>{c.student.halaqah?.teacher?.user.name ?? '—'}</b></div>
+              <div className="sign seal" aria-hidden>✦</div>
+              <div className="sign"><span>مدير المجمع</span><b>____________</b></div>
+            </div>
+            <footer>
+              <span>الرقم التسلسلي: {c.serial}</span>
+              <span>تاريخ الإصدار: {dateAr(c.issuedAt)}</span>
+            </footer>
+            {idn.footerText ? <p className="cert-extra">{idn.footerText}</p> : null}
+            {cancelled ? (
+              <p className="cert-cancel-note">هذه الشهادة أُلغيت بتاريخ {dateAr(c.cancelledAt)} ولا تُعتبر سارية</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 /** CSS الشهادة: الإطار الذهبي والعنوان يتبعان لون طباعة القسم إن ضُبط، والخط من هوية الطباعة المحلولة */

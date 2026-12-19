@@ -21,12 +21,25 @@ jobs:
     env:
       DATABASE_URL: postgresql://quran@127.0.0.1:5433/quran_platform?schema=public
       APP_SECRET: ci-build-secret-only-not-for-runtime-32chars!!
+      ADMIN_PASSWORD: Admin#12345  # حساب اختبار CI فقط — قاعدة الخدمة مؤقتة وتُحذف بعد المهمة
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install          # postinstall يولّد عميل Prisma تلقائيًا
+      - run: bun install --frozen-lockfile   # postinstall يولّد عميل Prisma تلقائيًا
       - run: bunx prisma migrate deploy
       - run: bunx eslint .
       - run: bunx tsc --noEmit
-      - run: bun test
       - run: bunx next build
+      - run: cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/
+      # الاختبارات تضرب خادماً حياً على :3000 — مدير نظام + بيانات معاينة على قاعدة CI المؤقتة
+      - run: bun scripts/bootstrap-admin.ts --username admin --name "مدير النظام"
+      - run: bun scripts/seed-demo.ts
+      - name: خادم الإنتاج المبني + الاختبارات
+        run: |
+          node .next/standalone/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/api/health
+          SMOKE_BASE=http://127.0.0.1:3000 bun test
