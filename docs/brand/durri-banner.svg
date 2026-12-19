@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم" font-family="Tahoma,'Segoe UI','Noto Sans Arabic',Arial,sans-serif">
+  <title>دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#022c22"/>
+      <stop offset="1" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#059669"/>
+      <stop offset="1" stop-color="#065f46"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="340" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="340" rx="18" fill="none" stroke="#34d399" stroke-opacity="0.28" stroke-width="2"/>
+
+  <g fill="#ffffff" opacity="0.05">
+    <path d="M120 60 190 130 120 200 50 130Z"/><path d="M76 104h88v88H76Z"/>
+    <path d="M480 30 540 90 480 150 420 90Z"/><path d="M442 72h76v76h-76Z"/>
+    <path d="M640 250 700 310 640 370 580 310Z"/><path d="M602 292h76v76h-76Z"/>
+    <path d="M880 250 930 300 880 350 830 300Z"/><path d="M848 288h64v64h-64Z"/>
+    <path d="M240 250 300 310 240 370 180 310Z"/><path d="M202 292h76v76h-76Z"/>
+  </g>
+  <g fill="#34d399" opacity="0.12">
+    <circle cx="130" cy="130" r="4"/><circle cx="510" cy="90" r="3"/>
+    <circle cx="660" cy="310" r="4"/><circle cx="905" cy="300" r="3"/><circle cx="270" cy="310" r="3"/>
+  </g>
+
+  <g transform="translate(990,72) scale(6.4)">
+    <rect x="1" y="1" width="28" height="28" rx="7.5" fill="url(#tile)"/>
+    <rect x="1" y="1" width="28" height="28" rx="7.5" fill="none" stroke="#34d399" stroke-opacity="0.5" stroke-width="0.6"/>
+    <path d="M15 6.4 23.6 15 15 23.6 6.4 15Z" fill="#ffffff"/>
+    <path d="M9.2 9.2h11.6v11.6H9.2Z" fill="#ffffff"/>
+    <circle cx="15" cy="15" r="2.7" fill="#fbbf24"/>
+  </g>
+
+  <text x="690" y="156" text-anchor="middle" direction="rtl" font-size="100" font-weight="700" fill="#ecfdf5">دُرِّي</text>
+  <text x="690" y="214" text-anchor="middle" direction="rtl" font-size="30" fill="#d1fae5">منصة إدارة مراكز تحفيظ القرآن الكريم</text>
+  <text x="690" y="262" text-anchor="middle" direction="rtl" font-size="21" fill="#fbbf24">﴿ كأنها كوكبٌ دُرِّيٌّ ﴾ — النور: ٣٥</text>
+
+  <g transform="translate(30,296)">
+    <text text-anchor="start" font-size="17" fill="#6ee7b7" opacity="0.85">Durri · Quran memorization platform · Next.js 16 + Prisma + PostgreSQL</text>
+  </g>
+</svg>

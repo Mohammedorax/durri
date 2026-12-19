@@ -1,0 +1,19 @@
+{
+  "name": "دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم",
+  "short_name": "دُرِّي",
+  "description": "دُرِّي — منصة إدارية لإدارة المجمعات والمساجد وحلقات التحفيظ والطلاب والتقارير",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

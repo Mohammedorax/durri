@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: quran
+          POSTGRES_DB: quran_platform
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://quran@127.0.0.1:5433/quran_platform?schema=public
+      APP_SECRET: ci-build-secret-only-not-for-runtime-32chars!!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install          # postinstall يولّد عميل Prisma تلقائيًا
+      - run: bunx prisma migrate deploy
+      - run: bunx eslint .
+      - run: bunx tsc --noEmit
+      - run: bun test
+      - run: bunx next build

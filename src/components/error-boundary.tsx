@@ -1,0 +1,33 @@
+'use client';
+
+// حد خطأ حول كل شاشة: خطأ التصيير في شاشة واحدة لا يُسقط التطبيق كله إلى شاشة بيضاء
+import { Component, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+
+interface Props { children: ReactNode }
+interface State { error: Error | null }
+
+export class ScreenBoundary extends Component<Props, State> {
+  state: State = { error: null };
+
+  static getDerivedStateFromError(error: Error): State {
+    return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('خطأ عرض الشاشة:', error);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div role="alert" className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 py-12 px-4 text-center">
+          <p className="text-sm text-destructive">حدث خطأ غير متوقع أثناء عرض هذه الشاشة.</p>
+          <p className="text-xs text-muted-foreground max-w-md break-words" dir="ltr">{this.state.error.message.slice(0, 200)}</p>
+          <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>إعادة المحاولة</Button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}

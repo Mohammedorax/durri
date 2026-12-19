@@ -1,0 +1,698 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ═══ الخط المعتمد: SA Hazm — أربعة أوزان حقيقية تحت عائلة واحدة (400/500/600/700) ═══
+   ملفات الخط تغطي العربية وأرقامها وعلاماتها؛ المحارف اللاتينية والأرقام الغربية
+   تسقط للسلسلة النظامية في --font-sans. الأوزان مُصرَّحة هنا صراحة لأن الأسماء
+   الداخلية لملفات الخط غير موحدة. الاعتماد كامل: لا Tajarib ولا Amiri ولا Plex. */
+@font-face {
+  font-family: 'SA Hazm';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/SAHazm-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'SA Hazm';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/SAHazm-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'SA Hazm';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/SAHazm-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'SA Hazm';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/SAHazm-Bold.ttf') format('truetype');
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: 'SA Hazm', 'Segoe UI', Tahoma, Arial, system-ui, sans-serif;
+  --font-display: 'SA Hazm', 'Segoe UI', Tahoma, sans-serif;
+  /* توحيد كامل: حتى الرموز font-mono تبدأ بـ SA Hazm (الأرقام العربية تُرسم بالمعتمد،
+     واللاتيني الذي لا يغطيه الخط يسقط للسلسلة النظامية كما في بقية الواجهة) */
+  --font-mono: 'SA Hazm', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-softer: var(--brand-softer);
+  --color-brand-border: var(--brand-border);
+  --color-brand-contrast: var(--brand-contrast);
+  /* الحالة الدلالية: تحذير وخطر — رموز معتمدة بدل لوحة tailwind الخام */
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-strong: var(--warn-strong);
+  --color-warn-contrast: var(--warn-contrast);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-contrast: var(--danger-contrast);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  /* الهوية الموحدة: أرضية ورقية دافئة، حبر للنصوص والأزرار، سمة لونية قابلة للتخصيص */
+  --radius: 0.5rem;
+  --background: #f5f4f0;
+  --foreground: #141314;
+  --card: #fffefc;
+  --card-foreground: #141314;
+  --popover: #fffefc;
+  --popover-foreground: #141314;
+  --primary: #131313;
+  --primary-foreground: #fcfcfd;
+  --secondary: #ecebe8;
+  --secondary-foreground: #141314;
+  --muted: #ecebe8;
+  --muted-foreground: #505050;
+  --accent: #ecebe8;
+  --accent-foreground: #141314;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #d6d5d2;
+  --input: #8e8c87; /* حدود الحقول ≥3:1 مع البطاقات والأرضية */
+  /* سمات النظام — تُبدَّل من الإعدادات عبر data-brand على عنصر html */
+  --brand: #047857;
+  --brand-strong: #065f46;
+  --brand-soft: #d1fae5;
+  --brand-softer: #ecfdf5;
+  --brand-border: #a7f3d0;
+  --brand-contrast: #ffffff;
+  /* الحالة الدلالية نهارًا: تحذير كهرماني وخطر أحمر — الأقوى مع النص الأبيض ≥4.5:1 */
+  --warn-soft: #fef3c7;
+  --warn-line: #fde68a;
+  --warn-ink: #92400e;
+  --warn-strong: #b45309;
+  --warn-contrast: #ffffff;
+  --danger-soft: #fee2e2;
+  --danger-line: #fecaca;
+  --danger-ink: #991b1b;
+  --danger-strong: #dc2626;
+  --danger-contrast: #ffffff;
+  --ring: var(--brand);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  /* ورق التقارير المستقلة (A4): تُنسخ قيمه إلى نوافذ الطباعة وقت الإنشاء — مرجع واحد للهوية الورقية */
+  --paper-ink: #1c1917;
+  --paper-muted: #6f6759;
+  --paper-line: #d6d5d2;
+  --paper-head: #ecfdf5;
+  --paper-zebra: #fafaf8;
+  --sidebar: #f0efe9;
+  --sidebar-foreground: #141314;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-contrast);
+  --sidebar-accent: #ecebe8;
+  --sidebar-accent-foreground: #141314;
+  --sidebar-border: #d6d5d2;
+  --sidebar-ring: var(--brand);
+}
+
+
+/* سمات الهوية — تُطبَّق على النظام كله بسمة data-brand على عنصر html */
+html[data-brand='ink'] {
+  --brand: #1c1917;
+  --brand-strong: #131313;
+  --brand-soft: #ecebe8;
+  --brand-softer: #f5f4f0;
+  --brand-border: #d6d5d2;
+  --brand-contrast: #fcfcfd;
+}
+html[data-brand='indigo'] {
+  --brand: #4338ca;
+  --brand-strong: #3730a3;
+  --brand-soft: #e0e7ff;
+  --brand-softer: #eef2ff;
+  --brand-border: #c7d2fe;
+  --brand-contrast: #ffffff;
+}
+html[data-brand='gold'] {
+  --brand: #a16207;
+  --brand-strong: #854d0e;
+  --brand-soft: #fef9c3;
+  --brand-softer: #fefce8;
+  --brand-border: #fde047;
+  --brand-contrast: #ffffff;
+}
+html[data-brand='sand'] {
+  --brand: #b45309;
+  --brand-strong: #92400e;
+  --brand-soft: #fef3c7;
+  --brand-softer: #fffbeb;
+  --brand-border: #fde68a;
+  --brand-contrast: #ffffff;
+}
+html[data-brand='teal'] {
+  --brand: #0f766e;
+  --brand-strong: #115e59;
+  --brand-soft: #ccfbf1;
+  --brand-softer: #f0fdfa;
+  --brand-border: #99f6e4;
+  --brand-contrast: #ffffff;
+}
+html[data-brand='plum'] {
+  --brand: #a21caf;
+  --brand-strong: #86198f;
+  --brand-soft: #f5d0fe;
+  --brand-softer: #fdf4ff;
+  --brand-border: #f0abfc;
+  --brand-contrast: #ffffff;
+}
+
+.dark {
+  /* محايدات ليلية بصبغة زمرد خافتة (chroma 0.01-0.012) — الوضع الليلي يتذوق الهوية
+     بدل الرمادي المفترس، مع رفع فصّ الحدود والحقول فتظهر الشعيرات في الليل */
+  --background: oklch(0.155 0.012 165);
+  /* الحالة الدلالية ليلًا: أرضيات مطفأة حمرّية وحبر فاتح صادٍ */
+  --warn-soft: #3b2a0b;
+  --warn-line: #6b4410;
+  --warn-ink: #fbbf24;
+  --warn-strong: #b45309;
+  --warn-contrast: #ffffff;
+  --danger-soft: #3f1d1d;
+  --danger-line: #7f2d2d;
+  --danger-ink: #fca5a5;
+  --danger-strong: #dc2626;
+  --danger-contrast: #ffffff;
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.225 0.01 165);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.225 0.01 165);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0.01 165);
+  --secondary: oklch(0.278 0.012 165);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.278 0.012 165);
+  /* 0.84 بدل 0.72: السطوح الزجاجية (بيضاء/6%) ترفع إضاءة الخلفية فوق البطاقة
+     فتُسقط النص الكتم تحت 4.5:1 — 0.84 يعيد كل النصوص الكتمة فوق الزجاج إلى AA */
+  --muted-foreground: oklch(0.84 0 0);
+  --accent: oklch(0.278 0.012 165);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.72 0.12 165);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  /* العناصر النائبة بلون الكتم الكامل — افتراضي المتصفح 50% يُسقط التباين دون 4.5:1 */
+  ::placeholder { color: var(--muted-foreground); opacity: 1; }
+
+  /* رموز نظام التصميم: مدد الحركة الموحدة + نمط اللون الأصيل لكل وضع */
+  :root {
+    --duration-fast: 150ms;
+    --duration-base: 250ms;
+    --duration-slow: 400ms;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* متغيرات الزجاج: كثافات النهار — الليل يبدّلها عبر .dark أدناه */
+  :root {
+    --glass-blur: 16px;
+    --glass-sat: 1.5;
+    --glass-tint: 58%;
+    /* شبه معتم: شريطا الكروم يعلوان على محتوى منسابق — صبغة أخف تعني بقايا نص ظاهرة */
+    --glass-chrome-tint: 86%;
+    --glass-panel-tint: 78%;
+    --glass-highlight: oklch(1 0 0 / 0.45);
+    --glass-edge: oklch(1 0 0 / 0.5);
+    --glass-sheen: oklch(1 0 0 / 0.28);
+  }
+  .dark {
+    --glass-blur: 16px;
+    --glass-sat: 1.4;
+    --glass-tint: 62%;
+    --glass-highlight: oklch(1 0 0 / 0.16);
+    --glass-edge: oklch(1 0 0 / 0.20);
+    --glass-sheen: oklch(1 0 0 / 0.13);
+    --glass-panel-tint: 74%;
+    --glass-chrome-tint: 86%;
+    /* تكيّف الهوية مع الليل: مشتقة من لون الهوية ذاته فتنسجم مع كل سمات brand —
+       الحبة النشطة صيرة زمردية داكنة بنص نعناعي فاتح بدل النعناع الساطع */
+    --brand-soft: color-mix(in oklab, var(--brand) 24%, oklch(0.22 0.012 165));
+    --brand-softer: color-mix(in oklab, var(--brand) 13%, oklch(0.205 0.012 165));
+    --brand-strong: color-mix(in oklab, var(--brand) 40%, white);
+    --brand-border: color-mix(in oklab, var(--brand) 38%, transparent);
+  }
+  /* توهّج هووي خلفي: طبقات إشعاعية من اللون الهويّ تمنح الزجاج ما يَنكسِر عليه —
+     تُرسم فوق أرضية body وتحت كل المحتوى (ترتيب الطباعة سالب z) */
+  @keyframes aurora-breathe {
+    from { opacity: 0.75; }
+    to { opacity: 1; }
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42rem 26rem at 88% -12%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 70%),
+      radial-gradient(34rem 24rem at 2% 108%, color-mix(in oklab, var(--brand) 12%, transparent), transparent 70%),
+      radial-gradient(26rem 18rem at 50% 40%, var(--glass-highlight), transparent 72%);
+    animation: aurora-breathe 16s var(--ease-soft) infinite alternate;
+  }
+  /* ليلًا: يُرفع زخم التوهج — في الظلام يحتاج الانكسار ضوءًا أوضح */
+  html.dark body::before {
+    background:
+      radial-gradient(42rem 26rem at 88% -12%, color-mix(in oklab, var(--brand) 26%, transparent), transparent 70%),
+      radial-gradient(34rem 24rem at 2% 108%, color-mix(in oklab, var(--brand) 20%, transparent), transparent 70%),
+      radial-gradient(26rem 18rem at 50% 40%, var(--glass-highlight), transparent 72%);
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+  /* خط SA Hazm بأوزانه الأربعة الحقيقية (400/500/600/700): منع التركيب الاصطناعي
+     لأي وزن آخر — يخدم أثقل وزن حقيقي بدل تحريف المحارف */
+  body {
+    font-synthesis-weight: none;
+  }
+  /* سياقة البيانات (ui-skills playbook): أرقام جدولية تحاذي الأعمدة رقمياً في الجداول الكثيفة */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* منع الكلمة اليتيمة في العناوين العربية الطويلة */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  /* النصوص الجارية لا تترك سطراً قصيراً محتقراً في نهاية الفقرة */
+  p {
+    text-wrap: pretty;
+  }
+  /* عزل تمرير الحوارات: سحب التمرير داخلها لا يحرك الخلفية */
+  [role="dialog"] {
+    overscroll-behavior: contain;
+  }
+}
+
+/* ═══ نظام الإيقاع والحركة — منحنيات spring خفيفة، دخول متدرج، عمق دافئ ═══ */
+@layer utilities {
+  /* منحنيات التوقيت: الارتداد الحسّي (ease-out-expo-like) للدخول، والناعم للخروج */
+  :root {
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+    /* ظلال دافئة متدرجة الطبقات بدل الحد الوحيد القاسي */
+    --shadow-soft: 0 1px 2px oklch(0.35 0.03 80 / 0.05), 0 4px 12px oklch(0.35 0.03 80 / 0.06);
+    --shadow-lift: 0 2px 4px oklch(0.35 0.03 80 / 0.06), 0 12px 28px oklch(0.35 0.03 80 / 0.1);
+  }
+
+  /* ═══ تخفيف الظلال في الوضع الداكن: عمق هادئ بلا سواد ثقيل ═══
+     Tailwind v4 يضمّن قيمة الظل في --tw-shadow لكل أداة، فالتخفيف يكون بإعادة
+     تعريف المتغير بنطاق .dark (دقة أعلى تفوز بالوراثة) مع بقاء بنية box-shadow
+     المرجعية كما هي — الظل الملون (shadow-brand/…) يستثنى فهو توهج هويّ لا ظل.
+     تخفيف أقصى (ربع الشدة الأصلية): الأسود فوق الأسود يحتاج تلميح فصل فقط —
+     الحواف الموحلة زالت والعمق باقٍ عبر الحدود والوهج العلوي. */
+  .dark {
+    --shadow-soft: 0 1px 2px oklch(0.12 0.01 80 / 0.05), 0 4px 12px oklch(0.12 0.01 80 / 0.035);
+    --shadow-lift: 0 2px 4px oklch(0.12 0.01 80 / 0.05), 0 12px 28px oklch(0.12 0.01 80 / 0.04);
+  }
+  .dark .shadow-xs { --tw-shadow: 0 1px 2px 0 oklch(0 0 0 / 0.04); }
+  .dark .shadow,
+  .dark .shadow-sm { --tw-shadow: 0 1px 3px 0 oklch(0 0 0 / 0.04), 0 1px 2px -1px oklch(0 0 0 / 0.03); }
+  .dark .shadow-md { --tw-shadow: 0 4px 6px -1px oklch(0 0 0 / 0.04), 0 2px 4px -2px oklch(0 0 0 / 0.03); }
+  .dark .shadow-lg { --tw-shadow: 0 10px 15px -3px oklch(0 0 0 / 0.045), 0 4px 6px -4px oklch(0 0 0 / 0.03); }
+  .dark .shadow-xl { --tw-shadow: 0 20px 25px -5px oklch(0 0 0 / 0.05), 0 8px 10px -6px oklch(0 0 0 / 0.035); }
+
+  @keyframes enter-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes enter-scale {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* دخول الصفحة/القسم: ترجمة خفيفة مع خفوت */
+  .animate-enter {
+    animation: enter-up 0.45s var(--ease-spring) both;
+  }
+  .animate-pop {
+    animation: enter-scale 0.35s var(--ease-spring) both;
+  }
+
+  /* إيقاع متدرج: أبناء العنصر يدخلون تباعاً (حتى 10 عناصر) */
+  .stagger > * {
+    animation: enter-up 0.5s var(--ease-spring) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger > *:nth-child(7) { animation-delay: 240ms; }
+  .stagger > *:nth-child(8) { animation-delay: 280ms; }
+  .stagger > *:nth-child(9) { animation-delay: 320ms; }
+  .stagger > *:nth-child(10) { animation-delay: 360ms; }
+
+  /* بطاقة ترتفع عند التحويم: عمق طبيعي بلا قفز */
+  .card-lift {
+    transition: transform 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-soft);
+    box-shadow: var(--shadow-soft);
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+
+  /* ═══ الزجاج السائل (Liquid Glass) — ثلاث كثافات: سطح/هيكل/لوحة عائمة ═══
+     الصيغة: صبغة شفافة من لون البطاقة + تمويه خلفي بإشباع مرفوع + وهج حافة
+     عليّ (specular) + ظل دافئ. ::before يرسم انعكاس القطرة العلوية،
+     وglass-sheen يضيف لمعانَ انزلاقٍ عند التحويم للأسطح التفاعلية. */
+  .glass {
+    position: relative;
+    background: color-mix(in oklab, var(--card) var(--glass-tint), transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border-color: color-mix(in oklab, var(--border) 55%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-soft);
+  }
+  .glass-chrome {
+    background: color-mix(in oklab, var(--card) var(--glass-chrome-tint), transparent);
+    backdrop-filter: blur(20px) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat));
+    border-color: color-mix(in oklab, var(--border) 55%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-soft);
+  }
+  .glass-panel {
+    background: color-mix(in oklab, var(--card) var(--glass-panel-tint), transparent);
+    backdrop-filter: blur(24px) saturate(1.8);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    border-color: color-mix(in oklab, var(--border) 50%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-lift);
+  }
+  /* وهج القطرة العلوية: شريط مضيء يتلاشى من أعلى السطح — بصمة انحناء الزجاج */
+  .glass::before, .glass-chrome::before, .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    /* وهج الحافة العلوية + عدسة انكسار ركنية خافتة تجمعان في طبقة واحدة */
+    background:
+      linear-gradient(to bottom, var(--glass-edge), transparent 30%),
+      radial-gradient(120% 70% at 85% -20%, var(--glass-sheen), transparent 55%);
+    -webkit-mask: linear-gradient(to bottom, black, transparent 50%);
+            mask: linear-gradient(to bottom, black, transparent 50%);
+  }
+  /* زجاج الرقاقة: لأزرار outline والشارات — تمويه خفيف ووهج علوي رقيق */
+  .glass-chip {
+    background: color-mix(in oklab, var(--card) 55%, transparent);
+    backdrop-filter: blur(8px) saturate(1.4);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+  }
+
+  /* لمعان انزلاقي: مسحة ضوء تعبر السطح عند التحويم — للأسطح التفاعلية الزجاجية */
+  .glass-sheen {
+    overflow: hidden;
+  }
+  .glass-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, var(--glass-sheen) 50%, transparent 58%);
+    transform: translateX(160%);
+    transition: transform 1s var(--ease-soft);
+  }
+  .glass-sheen:hover::after {
+    transform: translateX(-160%);
+  }
+
+  /* البصمة الزخرفية: نجمة ثمانية هندسية بشفافية زهرية — أرضية المخطوطة */
+  .pattern-soft {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4l6.5 17.5L52 28l-17.5 6.5L28 52l-6.5-17.5L4 28l17.5-6.5z' fill='none' stroke='%23047857' stroke-opacity='0.10' stroke-width='1.2'/%3E%3C/svg%3E");
+    background-size: 56px 56px;
+  }
+
+  /* الخط الزخرفي: شعرة متدرجة من اللون الهويّ — فاصل العناوين */
+  .khat {
+    height: 2px;
+    border-radius: 9999px;
+    background: linear-gradient(to left, var(--brand) 0%, color-mix(in oklab, var(--brand) 25%, transparent) 55%, transparent 100%);
+  }
+}
+
+/* تحديد النص: صبغة الهويّ بدل الأزرق الافتراضي */
+::selection {
+  background: color-mix(in oklab, var(--brand) 24%, transparent);
+}
+
+/* أشرطة تمرير رفيعة متحفظة تحترم الهوية — Firefox لكل المناطق، webkit أسفلها للجميع */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted-foreground) 38%, transparent) transparent; }
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 38%, transparent) transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  background-clip: content-box;
+}
+
+/* حلقة تركيز احتياطية موحدة في طبقة base: حلقات المكونات (ring-*) تتقدم عليها فلا ازدواج،
+   وتظهر فقط للعناصر العارية — لونها --ring الساطع فتظل مرئية في الداكن وسمة ink */
+@layer base {
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--ring) 75%, transparent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* تنبيهات sonner: زجاج اللوحة الفائقة فوق النظام الملوّن */
+[data-sonner-toast] {
+  backdrop-filter: blur(14px) saturate(1.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+}
+
+/* ═══ بدائل الوصولية — WCAG 2.2 ═══
+   من يفضّل شفافية أقل: زجاج معتم بلا تمويه (مكافئ إعداد Reduce Transparency في iOS) */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-chip, .glass-chrome, .glass-panel {
+    background: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-sheen::after { display: none; }
+  body::before { display: none; }
+}
+/* من يفضّل تبايناً أعلى: حدود كاملة العتامة بدل الشفافة */
+@media (prefers-contrast: more) {
+  .glass, .glass-chip, .glass-chrome, .glass-panel {
+    border-color: var(--input);
+  }
+}
+
+/* حركة بتواضع: من يفضّل تقليل الحركة يحصل على واجهة ساكنة كاملة */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══ الطباعة — الطبقة 3 من نظام المظهر ═══
+   الكشوف والتقارير تخرج ورق A4 نقيًا: بلا زجاج ولا ترويسة ولا أزرار ولا شعيرات هوية.
+   الاستراتيجية: نعيد تعريف الرموز الدلالية نفسها (تعمل حتى لو طُبعت من الوضع الليلي)
+   بدل قتال أصناف الواجهة واحدًا واحدًا — فكل ما بُني على الرموز يطبع سليمًا تلقائيًا. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  /* الرموز تصبح ورقية: صفر صبغة زجاج، حبر أسود، هوية مطبوعة بلون أزرق داكن مقروء */
+  :root, .dark {
+    --background: #ffffff;
+    --foreground: #000000;
+    --card: #ffffff;
+    --card-foreground: #000000;
+    --popover: #ffffff;
+    --popover-foreground: #000000;
+    --primary: #131313;
+    --primary-foreground: #ffffff;
+    --secondary: #f2f2f0;
+    --secondary-foreground: #000000;
+    --muted: #f2f2f0;
+    --muted-foreground: #4b4b4b;
+    --accent: #f2f2f0;
+    --accent-foreground: #000000;
+    --border: #d4d4d4;
+    --input: #6b6b6b;
+    --brand: #065f46;
+    --brand-strong: #065f46;
+    --brand-soft: #e7f2ec;
+    --brand-softer: #f4faf7;
+    --brand-border: #cde0d6;
+    --brand-contrast: #ffffff;
+    --ring: #065f46;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  /* الزجاج يذوب في الورق: بلا تمويه ولا ظلال ولا حركة */
+  *, *::before, *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .glass, .glass-chip, .glass-chrome, .glass-panel, [class*='glass'] {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+  }
+  body::before { display: none !important; }
+  /* كروم التطبيق لا معنى له على الورق: ترويسة، قوائم جانبية، أزرار، تنبيهات منبثقة */
+  header, aside, nav, button, [role='button'], .no-print, [data-sonner-toast] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  /* الصفوف والبطاقات لا تُشطر بين صفحتين */
+  tr, td, th, .card {
+    break-inside: avoid;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* الوضع الإنجليزي: سلسلة لاتينية أولاً بمسافات سليمة — خارج @theme لأنه لا يقبل محددات،
+   وتبقى SA Hazm احتياطاً لبيانات الأعمال العربية داخل اللقطات العربية */
+html[lang="en"] {
+  --font-sans: 'Segoe UI', Tahoma, Arial, 'SA Hazm', system-ui, sans-serif;
+  --font-display: 'Segoe UI', Tahoma, Arial, 'SA Hazm', sans-serif;
+}
+
+/* Tailwind v4 يضمّن قيم @theme ساكنة في الأدوات — لذا التجاوز المباشر على العناصر ضروري */
+html[lang="en"] body {
+  font-family: 'Segoe UI', Tahoma, Arial, 'SA Hazm', system-ui, sans-serif;
+}
+html[lang="en"] :is(h1, h2, h3, h4, h5, h6, .font-display) {
+  font-family: 'Segoe UI', Tahoma, Arial, 'SA Hazm', sans-serif;
+}
+
+
+/* ═══ تصحيح هوية الوضع الداكن: --brand يبقى فاتحاً بما يكفي للتباين في كل سمات الهوية ═══
+   بدونه كانت حلقة التركيز وشارات النجاح وtext-brand تختفي على خلفية الليل (سمة ink خصوصاً) */
+.dark { --brand: oklch(0.72 0.12 165); }
+html[data-brand='ink'].dark { --brand: oklch(0.85 0.008 80); }
+html[data-brand='indigo'].dark { --brand: oklch(0.68 0.14 277); }
+html[data-brand='gold'].dark { --brand: oklch(0.75 0.13 85); }
+html[data-brand='sand'].dark { --brand: oklch(0.72 0.13 62); }
+html[data-brand='teal'].dark { --brand: oklch(0.72 0.10 190); }
+html[data-brand='plum'].dark { --brand: oklch(0.70 0.14 320); }
+
+/* هبوط لمتصفحات بلا dvh: قشرة بارتفاع viewport كامل بدل auto المفكوك */
+@supports not (height: 1dvh) { .h-dvh { height: 100vh; } }
+
+/* الطباعة المباشرة (Ctrl+P): فك قيد القشرة الثابتة وإلا قُصّ التقرير على صفحة واحدة */
+@media print {
+  html, body { height: auto !important; overflow: visible !important; }
+  .h-dvh { height: auto !important; overflow: visible !important; }
+  main { height: auto !important; overflow: visible !important; }
+}
+
+/* ═══ الانتقال التدريجي للمظهر: شعرة theme-anim تُفعَّل لحظة التبديل فقط (من lib/theme.ts)
+   ثم تنقعد بعد ~550ms حتى لا تكلف الرسم شيئاً في الثبات — بها يننساب اللون على الأسطح ═══ */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-anim,
+  html.theme-anim *,
+  html.theme-anim *::before,
+  html.theme-anim *::after {
+    transition: background-color .45s ease, border-color .45s ease, color .3s ease,
+      fill .3s ease, stroke .3s ease, box-shadow .45s ease !important;
+  }
+}
+

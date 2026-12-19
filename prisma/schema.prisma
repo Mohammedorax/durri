@@ -1,0 +1,904 @@
+// مخطط قاعدة البيانات — دُرِّي (منصة إدارة مراكز تحفيظ القرآن)
+// PostgreSQL هو المصدر التشغيلي الوحيد. الأرشفة منطقية عبر archivedAt.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ التعدادات ============
+
+enum Role {
+  ADMIN            // مدير النظام
+  COMPLEX_MANAGER  // مدير مجمع
+  MOSQUE_SUPERVISOR // مشرف مسجد
+  TEACHER          // معلم
+  STUDENT          // طالب
+  GUARDIAN         // ولي أمر
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AttendanceStatus {
+  PRESENT  // حاضر
+  ABSENT   // غائب
+  LATE     // متأخر
+  EXCUSED  // بعذر
+}
+
+enum SessionType {
+  MEMORIZE // حفظ (تسميع جديد)
+  REVIEW   // مراجعة
+  TALQEEN  // تلقين
+}
+
+enum SessionStatus {
+  PLANNED
+  COMPLETED
+}
+
+enum Grade {
+  EXCELLENT  // ممتاز
+  VERY_GOOD  // جيد جداً
+  GOOD       // جيد
+  FAIR       // مقبول
+  NEEDS_WORK // يحتاج مزيداً من العمل
+}
+
+enum PlanKind {
+  MEMORIZE
+  REVIEW
+}
+
+enum PlanStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+// قسم الخطط: أنواع بنود القالب، تكرار التنفيذ، أنواع أعمدة المتابعة، حالة خطة الطالب
+enum PlanTemplateKind {
+  MEMORIZE    // حفظ
+  REVIEW      // مراجعة
+  CUMULATIVE  // تراكمي
+  OTHER       // أخرى
+}
+
+enum PlanFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ONCE
+}
+
+enum PlanColumnType {
+  TEXT
+  NUMBER
+  DATE
+}
+
+enum StudentPlanStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum ActivityType {
+  ACTIVITY     // نشاط
+  COMPETITION  // مسابقة
+  EVENT        // فعالية
+}
+
+enum ActivityStatus {
+  PLANNED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum FieldTarget {
+  STUDENT
+  TEACHER
+}
+
+enum FieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  BOOLEAN
+}
+
+enum ImportStatus {
+  PREVIEW
+  COMMITTED
+  FAILED
+}
+
+enum AuditKind {
+  AUDIT    // تعديل إداري
+  SECURITY // حدث أمني
+}
+
+// ============ الهوية والصلاحيات ============
+
+model User {
+  id            String           @id @default(cuid())
+  username      String           @unique
+  email         String?          @unique
+  passwordHash  String           // scrypt بصيغة salt:hash
+  name          String
+  phone         String?
+  isActive      Boolean          @default(true)
+  archivedAt    DateTime?
+  lastActiveAt  DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  assignments    RoleAssignment[]
+  staffSessions  StaffSession[]
+  teacherProfile Teacher?
+  guardianProfile Guardian?
+  studentProfile Student?
+  auditLogs      AuditLog[]
+  inbox          Notification[] @relation("InboxNotifications")
+  sentNotifications Notification[] @relation("SentNotifications")
+}
+
+/// تعيين دور + نطاق (مجمع أو مسجد أو عام للمدير)
+model RoleAssignment {
+  id        String    @id @default(cuid())
+  userId    String
+  role      Role
+  complexId String?
+  mosqueId  String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  complex Complex? @relation(fields: [complexId], references: [id], onDelete: Restrict)
+  mosque  Mosque?  @relation(fields: [mosqueId], references: [id], onDelete: Restrict)
+  staffSessions StaffSession[]
+
+  // قيد فريد يمنع تعيينات مكررة متزامنة (NULL يبقى مميزاً في PostgreSQL، والفحص المنطقي يكمله)
+  @@unique([userId, role, complexId, mosqueId])
+  @@index([userId])
+  @@index([complexId])
+  @@index([mosqueId])
+  @@index([role, isActive])
+}
+
+model StaffSession {
+  id                String    @id // مُعرّف عشوائي يولّده الخادم
+  userId            String
+  activeAssignmentId String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  ip                String?
+  userAgent         String?
+  createdAt         DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeAssignment RoleAssignment? @relation(fields: [activeAssignmentId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// سجل محاولات الدخول (دائم يعمل عبر إعادة التشغيل وتعدد النسخ)
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  channel    String   // STAFF_LOGIN | PORTAL_LOGIN
+  identifier String   // اسم المستخدم أو بادئة الرمز أو IP
+  ip         String?
+  success    Boolean
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([channel, identifier, createdAt])
+  @@index([createdAt])
+}
+
+// ============ الهيكل التنظيمي ============
+
+model Complex {
+  id        String    @id @default(cuid())
+  name      String
+  code      String    @unique
+  address   String?
+  phone     String?
+  isActive  Boolean   @default(true)
+  archivedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  mosques    Mosque[]
+  assignments RoleAssignment[]
+  levels     Level[]
+  activities Activity[]
+  settings   Setting[]
+  fieldConfigs FieldConfig[]
+  students   Student[]
+}
+
+model Mosque {
+  id        String    @id @default(cuid())
+  complexId String
+  name      String
+  address   String?
+  isActive  Boolean   @default(true)
+  archivedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  complex    Complex @relation(fields: [complexId], references: [id], onDelete: Restrict)
+  assignments RoleAssignment[]
+  halaqat    Halaqah[]
+  students   Student[]
+  activities Activity[]
+  notices    GuardianNotice[]
+
+  @@index([complexId])
+}
+
+// ============ الأشخاص ============
+
+model Teacher {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  employeeNo    String?   @unique
+  specialization String?
+  hireDate      DateTime?
+  customFields  Json?
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  halaqat  Halaqah[]
+  sessions RecitationSession[]
+  salaries TeacherSalary[]
+  examsExamined Exam[]  // الاختبارات التي أشرف عليها
+
+  @@index([archivedAt])
+}
+
+model Student {
+  id             String    @id @default(cuid())
+  userId         String?   @unique // حساب اختياري للطالب
+  studentCode    String    @unique
+  name           String
+  birthDate      DateTime?
+  gender         Gender?
+  notes          String?
+  customFields   Json?
+  mosqueId       String
+  complexId      String
+  halaqahId      String?   // الحلقة الحالية
+  levelId        String?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user          User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  mosque        Mosque                @relation(fields: [mosqueId], references: [id], onDelete: Restrict)
+  complex       Complex               @relation(fields: [complexId], references: [id], onDelete: Restrict)
+  halaqah       Halaqah?              @relation("currentHalaqah", fields: [halaqahId], references: [id], onDelete: SetNull)
+  level         Level?                @relation(fields: [levelId], references: [id], onDelete: SetNull)
+  enrollments   Enrollment[]
+  sessions      RecitationSession[]
+  attendances   AttendanceRecord[]
+  participations ActivityParticipant[]
+  guardianLinks GuardianStudent[]
+  planItems     PlanItem[]
+  studentPlans  StudentPlan[]
+  guardianTokens GuardianToken[]
+  exams          Exam[]
+  certificates   Certificate[]
+
+  @@index([mosqueId])
+  @@index([complexId])
+  @@index([halaqahId])
+  @@index([levelId])
+  @@index([archivedAt])
+  @@index([halaqahId, archivedAt])
+}
+
+model Guardian {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  phone      String?
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  studentLinks GuardianStudent[]
+}
+
+model GuardianStudent {
+  id         String  @id @default(cuid())
+  guardianId String
+  studentId  String
+  relation   String? // صلة القرابة
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([guardianId, studentId])
+  @@index([studentId])
+}
+
+// ============ حلقات التحفيظ والمستويات ============
+
+model Halaqah {
+  id        String    @id @default(cuid())
+  mosqueId  String
+  name      String
+  capacity  Int?
+  teacherId String?
+  levelId   String?
+  schedule  Json?     // { days: [..], time: "16:00" }
+  gender    Gender?
+  color     String?   // لون مميز #RRGGBB يظهر بجانب اسم الحلقة في القوائم
+  notes     String?
+  archivedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  mosque      Mosque  @relation(fields: [mosqueId], references: [id], onDelete: Restrict)
+  teacher     Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  level       Level?  @relation("halaqahLevel", fields: [levelId], references: [id], onDelete: SetNull)
+  students    Student[] @relation("currentHalaqah")
+  enrollments Enrollment[]
+  sessions    RecitationSession[]
+  attendances AttendanceRecord[]
+  exams       Exam[]
+
+  @@index([mosqueId])
+  @@index([teacherId])
+}
+
+/// مستوى تعليمي: عام (complexId فارغ) أو استثناء خاص بمجمع
+model Level {
+  id          String    @id @default(cuid())
+  complexId   String?
+  name        String
+  orderIndex  Int       @default(0)
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  complex   Complex?  @relation(fields: [complexId], references: [id], onDelete: Cascade)
+  students  Student[]
+  halaqat   Halaqah[] @relation("halaqahLevel")
+
+  @@index([complexId])
+}
+
+model Enrollment {
+  id         String    @id @default(cuid())
+  studentId  String
+  halaqahId  String
+  enrolledAt DateTime  @default(now())
+  leftAt     DateTime?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  halaqah Halaqah @relation(fields: [halaqahId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([halaqahId])
+}
+
+// ============ جلسات التسميع والحفظ ============
+
+model RecitationSession {
+  id          String        @id @default(cuid())
+  studentId   String
+  halaqahId   String
+  teacherId   String?
+  date        DateTime      @db.Date
+  type        SessionType
+  status      SessionStatus @default(COMPLETED)
+  surahNumber Int?
+  fromAyah    Int?
+  toAyah      Int?
+  ayahCount   Int?
+  grade       Grade?
+  mistakesCount Int?
+  notes       String?
+  createdBy   String
+  archivedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  student Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  halaqah Halaqah  @relation(fields: [halaqahId], references: [id], onDelete: Restrict)
+  teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, date])
+  @@index([halaqahId, date])
+  @@index([type])
+}
+
+// ============ الحضور ============
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  halaqahId  String
+  studentId  String
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  note       String?
+  recordedBy String
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  halaqah Halaqah @relation(fields: [halaqahId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([halaqahId, studentId, date])
+  @@index([studentId, date])
+  @@index([halaqahId, date])
+}
+
+// ============ الخطط الفردية ============
+
+model PlanItem {
+  id          String     @id @default(cuid())
+  studentId   String
+  kind        PlanKind
+  surahNumber Int
+  fromAyah    Int?
+  toAyah      Int?
+  targetDate  DateTime?  @db.Date
+  status      PlanStatus @default(PENDING)
+  completedAt DateTime?
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, status])
+}
+
+// ============ قسم الخطط: قوالب الإدارة وخطط الطلاب ============
+// الإدارة تصمم القالب (صفوف: حفظ/مراجعة/تراكمي + أعمدة متابعة حرة)؛ خطة الطالب نسخة
+// ثابتة (snapshot) من القالب — تعديل القالب لاحقاً لا يغيّر الخطط الصادرة عنه
+
+model PlanTemplate {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  rows          PlanTemplateRow[]
+  columns       PlanTemplateColumn[]
+  studentPlans  StudentPlan[]
+
+  @@index([name])
+}
+
+model PlanTemplateRow {
+  id         String           @id @default(cuid())
+  templateId String
+  orderIndex Int
+  title      String
+  kind       PlanTemplateKind @default(MEMORIZE)
+  target     String?          // نص المقدار المستهدف مثل: 5 أوجه يومياً
+  frequency  PlanFrequency    @default(DAILY)
+  required   Boolean          @default(true)
+
+  template PlanTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, orderIndex])
+}
+
+model PlanTemplateColumn {
+  id         String         @id @default(cuid())
+  templateId String
+  orderIndex Int
+  label      String
+  type       PlanColumnType @default(TEXT)
+  required   Boolean        @default(false)
+
+  template PlanTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, orderIndex])
+}
+
+model StudentPlan {
+  id           String            @id @default(cuid())
+  studentId    String
+  templateId   String?
+  templateName String            // صورة اسم القالب وقت الإنشاء
+  startDate    DateTime          @db.Date
+  endDate      DateTime?         @db.Date
+  status       StudentPlanStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  student  Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  template PlanTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  rows    StudentPlanRow[]
+  columns StudentPlanColumn[]
+
+  @@index([studentId, status])
+  @@index([templateId])
+}
+
+model StudentPlanRow {
+  id         String           @id @default(cuid())
+  planId     String
+  orderIndex Int
+  title      String
+  kind       PlanTemplateKind @default(MEMORIZE)
+  target     String?
+  frequency  PlanFrequency    @default(DAILY)
+  required   Boolean          @default(true)
+
+  plan    StudentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  entries PlanEntry[]
+
+  @@index([planId, orderIndex])
+}
+
+model StudentPlanColumn {
+  id         String         @id @default(cuid())
+  planId     String
+  orderIndex Int
+  label      String
+  type       PlanColumnType @default(TEXT)
+  required   Boolean        @default(false)
+
+  plan   StudentPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  fields PlanEntryField[]
+
+  @@index([planId, orderIndex])
+}
+
+model PlanEntry {
+  id        String   @id @default(cuid())
+  rowId     String
+  date      DateTime @db.Date
+  note      String?
+  createdAt DateTime @default(now())
+
+  row    StudentPlanRow   @relation(fields: [rowId], references: [id], onDelete: Cascade)
+  fields PlanEntryField[]
+
+  @@index([rowId, date])
+}
+
+model PlanEntryField {
+  id       String @id @default(cuid())
+  entryId  String
+  columnId String
+  value    String
+
+  entry  PlanEntry         @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  column StudentPlanColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+}
+
+// ============ الأنشطة والمسابقات ============
+
+model Activity {
+  id          String        @id @default(cuid())
+  complexId   String
+  mosqueId    String?
+  title       String
+  description String?
+  color       String?   // لون مميز #RRGGBB للنشاط في القوائم
+  type        ActivityType
+  status      ActivityStatus @default(PLANNED)
+  startsAt    DateTime
+  endsAt      DateTime?
+  createdBy   String
+  archivedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  complex      Complex               @relation(fields: [complexId], references: [id], onDelete: Restrict)
+  mosque       Mosque?               @relation(fields: [mosqueId], references: [id], onDelete: SetNull)
+  participants ActivityParticipant[]
+
+  @@index([complexId, startsAt])
+  @@index([mosqueId])
+}
+
+model ActivityParticipant {
+  id        String  @id @default(cuid())
+  activityId String
+  studentId String
+  score     Float?
+  rank      Int?
+  notes     String?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, studentId])
+  @@index([studentId])
+}
+
+// ============ الإعدادات والتخصيص ============
+
+/// إعدادات عامة (complexId فارغ) أو استثناء خاص بمجمع
+model Setting {
+  id        String   @id @default(cuid())
+  key       String
+  complexId String?
+  value     Json
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  complex Complex? @relation(fields: [complexId], references: [id], onDelete: Cascade)
+
+  // قيد فريد: صف واحد لكل مفتاح/مجمع — التكرار يجعل effectiveSettings يختار صفاً اعتباطياً
+  @@unique([key, complexId])
+}
+
+/// تخصيص حقول الطلاب والمعلمين
+model FieldConfig {
+  id         String      @id @default(cuid())
+  target     FieldTarget
+  fieldKey   String
+  label      String
+  fieldType  FieldType
+  required   Boolean     @default(false)
+  visible    Boolean     @default(true)
+  orderIndex Int         @default(0)
+  options    Json?       // خيارات القائمة SELECT
+  complexId  String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  complex Complex? @relation(fields: [complexId], references: [id], onDelete: Cascade)
+
+  @@index([target, complexId])
+}
+
+// ============ الاستيراد ============
+
+model ImportJob {
+  id            String       @id @default(cuid())
+  entity        String       // students | teachers | ...
+  fileName      String?
+  totalRows     Int
+  createdCount  Int          @default(0)
+  updatedCount  Int          @default(0)
+  skippedCount  Int          @default(0)
+  rejectedCount Int          @default(0)
+  status        ImportStatus @default(PREVIEW)
+  preview       Json?        // عينة الصفوف وتحققها
+  report        Json?        // التقرير النهائي وأسباب الرفض
+  createdBy     String
+  createdAt     DateTime     @default(now())
+  committedAt   DateTime?
+
+  @@index([entity, createdAt])
+}
+
+// ============ بوابة ولي الأمر ============
+
+/// رمز دخول ولي الأمر: يخزَّن تجزئته فقط، مرتبط بطالب واحد
+model GuardianToken {
+  id             String    @id @default(cuid())
+  tokenHash      String    @unique // sha256(token + APP_SECRET)
+  studentId      String
+  label          String?   // وصف مثل اسم ولي الأمر
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  revokedAt      DateTime?
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  rotatedFromId  String?   @unique
+
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  sessions    GuardianSession[]
+  rotatedFrom GuardianToken?   @relation("tokenRotation", fields: [rotatedFromId], references: [id], onDelete: SetNull)
+  rotatedTo   GuardianToken[]  @relation("tokenRotation")
+
+  @@index([studentId])
+}
+
+model GuardianSession {
+  id         String    @id // مُعرّف عشوائي يولّده الخادم
+  tokenId    String
+  studentId  String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+
+  token GuardianToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+
+  @@index([tokenId])
+  @@index([expiresAt])
+}
+
+// ============ سجل التدقيق والأحداث الأمنية ============
+
+model AuditLog {
+  id        String    @id @default(cuid())
+  kind      AuditKind @default(AUDIT)
+  actorId   String?
+  actorName String?
+  role      String?
+  action    String    // مثل user.create / portal.login.failed
+  entity    String?
+  entityId  String?
+  complexId String?
+  mosqueId  String?
+  summary   String
+  meta      Json?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@index([kind, action])
+  @@index([complexId, createdAt])
+  @@index([mosqueId, createdAt])
+}
+
+// ============ الرواتب والاختبارات والشهادات ============
+
+enum PayrollStatus {
+  PENDING
+  PAID
+}
+
+/// نوع الاختبار: شهري، نهائي، تحديد مستوى
+enum ExamKind {
+  MONTHLY
+  FINAL
+  PLACEMENT
+}
+
+/// نوع الشهادة: إتمام الحفظ الكامل، إتمام جزء، تفوق، شكر وتقدير
+enum CertificateKind {
+  COMPLETION
+  JUZ
+  EXCELLENCE
+  APPRECIATION
+}
+
+/// سطر راتب معلم لشهر محدد — فريد لكل (معلم، سنة، شهر)
+model TeacherSalary {
+  id          String        @id @default(cuid())
+  teacherId   String
+  year        Int
+  month       Int           // 1..12
+  baseAmount  Int           // الراتب الأساسي بالريال
+  bonus       Int           @default(0)  // مكافأة
+  deduction   Int           @default(0)  // خصم
+  status      PayrollStatus @default(PENDING)
+  paidAt      DateTime?
+  paidMethod  String?       // نقدي / تحويل بنكي ...
+  note        String?
+  mosqueId    String?       // نطاق السجل المنسوخ من المسجد التابع له المعلم
+  complexId   String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@unique([teacherId, year, month])
+  @@index([year, month])
+  @@index([teacherId])
+  @@index([status])
+  @@index([mosqueId])
+  @@index([complexId])
+}
+
+/// اختبار طالب: شهري أو نهائي أو تحديد مستوى، بدرجة من 100
+model Exam {
+  id          String    @id @default(cuid())
+  studentId   String
+  halaqahId   String?
+  examinerId  String?   // المعلم المشرف على الاختبار
+  kind        ExamKind  @default(MONTHLY)
+  date        DateTime
+  fromSurah   Int?      // 1..114
+  toSurah     Int?
+  juzCount    Int?
+  score       Int?      // من 100 — فارغ = لم تُرصد بعد
+  notes       String?
+  mosqueId    String?
+  complexId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  halaqah  Halaqah? @relation(fields: [halaqahId], references: [id], onDelete: SetNull)
+  examiner Teacher? @relation(fields: [examinerId], references: [id], onDelete: SetNull)
+  certificates Certificate[]
+
+  @@index([studentId])
+  @@index([date])
+  @@index([kind])
+  @@index([halaqahId])
+  @@index([mosqueId])
+  @@index([complexId])
+}
+
+/// شهادة صادرة لطالب برقم تسلسلي فريد، قابلة للطباعة رسمياً
+model Certificate {
+  id        String          @id @default(cuid())
+  serial    String          @unique // صيغة CT-2026-000123
+  studentId String
+  kind      CertificateKind
+  title     String?         // عنوان مخصص يتجاوز الافتراضي
+  juzCount  Int?
+  grade     Grade?          // تقدير اختياري من مقياس المنصة
+  examId    String?         // الاختبار المرجعي إن صدرت عن اختبار
+  note      String?
+  mosqueId  String?
+  complexId String?
+  issuedAt  DateTime        @default(now())
+  createdAt DateTime        @default(now())
+  cancelledAt DateTime?     // إلغاء الإصدار (حذف ناعم): الرقم التسلسلي لا يُعاد استخدامه وتبقى حركة الإلغاء مسندة
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  exam    Exam?   @relation(fields: [examId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([issuedAt])
+  @@index([kind])
+  @@index([mosqueId])
+  @@index([complexId])
+}
+
+// ─── الإشعارات: صندوق وارد لكل مستخدم + أولايات لولي الأمر ───
+// التوزيع بالنسخ لكل مستلم عند الإرسال (fan-out) — يمنح كل مستلم قراءة مستقلة دون جدول إيصالات
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String                  // المستلم (صف مستقل لكل مستلم حتى يملك حالتَي قراءة خاصة)
+  senderId  String?                 // المُرسل (مدير/إدارة) — يبقى إن حُذف حسابه
+  title     String
+  body      String
+  kind      String    @default("NOTICE")  // NOTICE يدوي | REMINDER مجدول | AUTO آلي (حضور ناقص)
+  remindAt  DateTime?               // مجدول المستقبل: لا يظهر للمستلم إلا عند الاستحقاق
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user   User  @relation("InboxNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  sender User? @relation("SentNotifications", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@index([remindAt])
+}
+
+// إشعار لأولياء الأمور عبر البوابة: يُنشر لنطاق مسجد (أو عام لمجمع/كلي) ولا يملك قراءة فردية
+model GuardianNotice {
+  id        String   @id @default(cuid())
+  mosqueId  String?  // null = إشعار عام لكل أولياء النطاق (المجمع أو الكل)
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  mosque Mosque? @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@index([mosqueId, createdAt])
+}

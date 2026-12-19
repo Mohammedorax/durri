@@ -1,0 +1,271 @@
+openapi: 3.1.0
+info:
+  title: دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم — API
+  version: 1.0.0
+  description: |
+    واجهات API للمنصة. المصادقة عبر كوكي جلسة httpOnly (qh_staff_session للموظفين، qh_portal_session لبوابة ولي الأمر).
+    كل طلب تعديل يتطلب الترويسة x-requested-with: XMLHttpRequest وOrigin مطابق.
+    الصلاحيات والنطاقات تتحقق على الخادم في كل قراءة وتعديل.
+servers:
+  - url: /
+tags:
+  - name: auth
+  - name: orgs
+  - name: users
+  - name: people
+  - name: halaqat
+  - name: learning
+  - name: activities
+  - name: settings
+  - name: reports
+  - name: data
+  - name: portal
+  - name: audit
+paths:
+  /api/auth/login:
+    post:
+      tags: [auth]
+      summary: "تسجيل دخول الموظفين"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: تم الدخول — تُضبط كوكي الجلسة }
+        '401': { $ref: '#/components/responses/ApiError' }
+        '403': { $ref: '#/components/responses/ApiError' }
+        '429': { $ref: '#/components/responses/ApiError' }
+  /api/auth/logout:
+    post: { tags: [auth], summary: "خروج وإبطال الجلسة", responses: { '200': { description: تم } } }
+  /api/auth/me:
+    get:
+      tags: [auth]
+      summary: "بيانات الجلسة والتعيينات والنطاق النشط"
+      responses: { '200': { description: المستخدم والصلاحيات والتعيينات }, '401': { $ref: '#/components/responses/ApiError' } }
+  /api/auth/switch-scope:
+    post:
+      tags: [auth]
+      summary: "تبديل النطاق النشط"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignmentId]
+              properties: { assignmentId: { type: string } }
+      responses: { '200': { description: تم التبديل }, '404': { $ref: '#/components/responses/ApiError' } }
+  /api/complexes:
+    get:
+      tags: [orgs]
+      summary: "قائمة المجمعات (بحث/ترتيب/ترقيم)"
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: pageSize, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [name, code, createdAt] } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: archived, in: query, schema: { type: string, enum: ['1'] } }
+      responses: { '200': { description: قائمة } }
+    post: { tags: [orgs], summary: "إنشاء مجمع (مدير النظام)", responses: { '201': { description: أُنشئ }, '409': { $ref: '#/components/responses/ApiError' } } }
+  /api/complexes/{id}:
+    patch:
+      tags: [orgs]
+      summary: "تعديل مجمع"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: عُدل } }
+  /api/complexes/{id}/archive:
+    post:
+      tags: [orgs]
+      summary: "أرشفة/استرجاع مجمع (أرشفة منطقية)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [archive], properties: { archive: { type: boolean } } }
+      responses: { '200': { description: تم }, '400': { $ref: '#/components/responses/ApiError' } }
+  /api/mosques:
+    get: { tags: [orgs], summary: "قائمة المساجد داخل النطاق", responses: { '200': { description: قائمة } } }
+    post: { tags: [orgs], summary: "إنشاء مسجد", responses: { '201': { description: أُنشئ } } }
+  /api/mosques/{id}:
+    patch: { tags: [orgs], summary: "تعديل مسجد", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/mosques/{id}/archive:
+    post: { tags: [orgs], summary: "أرشفة/استرجاع مسجد", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/users:
+    get: { tags: [users], summary: "قائمة المستخدمين (users:read)", responses: { '200': { description: قائمة } } }
+    post: { tags: [users], summary: "إنشاء مستخدم (users:manage — الطلاب وأولياء الأمور عبر وحداتهم)", responses: { '201': { description: أُنشئ } } }
+  /api/users/{id}:
+    patch: { tags: [users], summary: "تعديل بيانات مستخدم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/users/{id}/status:
+    post: { tags: [users], summary: "إيقاف/إعادة تفعيل وصول مستخدم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/users/{id}/archive:
+    post: { tags: [users], summary: "أرشفة مستخدم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/users/{id}/assignments:
+    post: { tags: [users], summary: "إضافة تعيين دور ونطاق (يتحقق من صحة العلاقات)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '201': { description: أُضيف } } }
+  /api/assignments/{id}:
+    delete: { tags: [users], summary: "إلغاء تعيين (يُبطل الجلسات المعتمدة عليه)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/teachers:
+    get: { tags: [people], summary: "قائمة المعلمين", responses: { '200': { description: قائمة } } }
+    post: { tags: [people], summary: "إضافة معلم بحساب", responses: { '201': { description: أُنشئ } } }
+  /api/teachers/{id}:
+    patch: { tags: [people], summary: "تعديل معلم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/teachers/{id}/archive:
+    post: { tags: [people], summary: "أرشفة/استرجاع معلم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/students:
+    get: { tags: [people], summary: "قائمة الطلاب (فلاتر: mosqueId, halaqahId, levelId, gender)", responses: { '200': { description: قائمة } } }
+    post: { tags: [people], summary: "تسجيل طالب (مع حساب اختياري)", responses: { '201': { description: أُنشئ } } }
+  /api/students/{id}:
+    get: { tags: [people], summary: "ملف الطالب الكامل (بيانات + أولياء أمور + ملخصات جلسات/حضور/خطط/أنشطة)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: الملف }, '404': { $ref: '#/components/responses/ApiError' } } }
+    patch: { tags: [people], summary: "تعديل طالب", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/students/{id}/transfer:
+    post: { tags: [people], summary: "نقل طالب لمسجد/حلقة مع تسجيل الالتحاق", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: نُقل } } }
+  /api/students/{id}/archive:
+    post: { tags: [people], summary: "أرشفة/استرجاع طالب", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/halaqat:
+    get: { tags: [halaqat], summary: "قائمة الحلقات", responses: { '200': { description: قائمة } } }
+    post: { tags: [halaqat], summary: "إنشاء حلقة", responses: { '201': { description: أُنشئ } } }
+  /api/halaqat/{id}:
+    patch: { tags: [halaqat], summary: "تعديل حلقة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/halaqat/{id}/archive:
+    post: { tags: [halaqat], summary: "أرشفة/استرجاع حلقة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/halaqat/{id}/students:
+    get: { tags: [halaqat], summary: "طلاب الحلقة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: قائمة } } }
+    post:
+      tags: [halaqat]
+      summary: "تسجيل طلاب في الحلقة (فحص السعة والنطاق)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [studentIds], properties: { studentIds: { type: array, items: { type: string } } } }
+      responses: { '200': { description: enrolled/rejected } }
+  /api/halaqat/{id}/students/{studentId}:
+    delete: { tags: [halaqat], summary: "إخراج طالب من الحلقة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: studentId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/levels:
+    get: { tags: [halaqat], summary: "المستويات (عامة وخاصة بالمجمع)", responses: { '200': { description: قائمة } } }
+    post: { tags: [halaqat], summary: "إنشاء مستوى", responses: { '201': { description: أُنشئ } } }
+  /api/levels/{id}:
+    patch: { tags: [halaqat], summary: "تعديل مستوى", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/levels/{id}/archive:
+    post: { tags: [halaqat], summary: "إيقاف مستوى", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/sessions:
+    get: { tags: [learning], summary: "جلسات التسميع (فلاتر: halaqahId, studentId, type, from, to)", responses: { '200': { description: قائمة } } }
+    post: { tags: [learning], summary: "تسجيل جلسة حفظ/مراجعة/تلقين", responses: { '201': { description: أُنشئ } } }
+  /api/sessions/{id}:
+    patch: { tags: [learning], summary: "تعديل جلسة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/sessions/{id}/archive:
+    post: { tags: [learning], summary: "أرشفة جلسة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/attendance/sheet:
+    get: { tags: [learning], summary: "كشف حضور حلقة بتاريخ", parameters: [{ name: halaqahId, in: query, required: true, schema: { type: string } }, { name: date, in: query, required: true, schema: { type: string, format: date } }], responses: { '200': { description: الكشف } } }
+  /api/attendance/save:
+    post: { tags: [learning], summary: "حفظ حضور جماعي (upsert)", responses: { '200': { description: تم الحفظ } } }
+  /api/attendance:
+    get: { tags: [learning], summary: "سجل الحضور", responses: { '200': { description: قائمة } } }
+  /api/plans:
+    get: { tags: [learning], summary: "بنود الخطط الفردية", responses: { '200': { description: قائمة } } }
+    post: { tags: [learning], summary: "إضافة بند خطة", responses: { '201': { description: أُنشئ } } }
+    patch: { tags: [learning], summary: "تعديل بند خطة (?id=)", responses: { '200': { description: عُدل } } }
+    delete: { tags: [learning], summary: "حذف بند خطة (?id=)", responses: { '200': { description: حُذف } } }
+  /api/activities:
+    get: { tags: [activities], summary: "الأنشطة والمسابقات والفعاليات", responses: { '200': { description: قائمة } } }
+    post: { tags: [activities], summary: "إنشاء نشاط", responses: { '201': { description: أُنشئ } } }
+  /api/activities/{id}:
+    patch: { tags: [activities], summary: "تعديل نشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
+  /api/activities/{id}/manage:
+    get: { tags: [activities], summary: "مشاركو النشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: قائمة } } }
+    put: { tags: [activities], summary: "تحديث المشاركين والنتائج", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+    post: { tags: [activities], summary: "أرشفة/استرجاع نشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
+  /api/settings:
+    get: { tags: [settings], summary: "أقسام الإعدادات الفعالة (عام ← مجمع) أو الحقول المخصصة (?fields=1)", responses: { '200': { description: الإعدادات } } }
+    post: { tags: [settings], summary: "معاينة تغيير قسم قبل الحفظ (?action=preview)", responses: { '200': { description: قبل/بعد } } }
+    put: { tags: [settings], summary: "حفظ قسم أو حقول مخصصة أو استرجاع افتراضي (?action=fields|reset)", responses: { '200': { description: تم } } }
+  /api/reports:
+    get: { tags: [reports], summary: "التقارير (?type=summary|students|attendance|grades)", responses: { '200': { description: التقرير } } }
+  /api/import:
+    post: { tags: [data], summary: "معاينة استيراد CSV أو تنفيذها (?action=commit)", responses: { '200': { description: معاينة/تقرير } } }
+    get: { tags: [data], summary: "تقرير مهمة استيراد (?jobId=)", responses: { '200': { description: التقرير } } }
+  /api/export:
+    get: { tags: [data], summary: "تصدير CSV من قاعدة البيانات (?entity=students|sessions|attendance)", responses: { '200': { description: ملف CSV } } }
+  /api/tokens:
+    get: { tags: [portal], summary: "قائمة رموز أولياء الأمور (بدون تجزئات)", responses: { '200': { description: قائمة } } }
+    post: { tags: [portal], summary: "إصدار رمز (يُعاد خاماً مرة واحدة) أو تدويره (?action=rotate)", responses: { '201': { description: الرمز الخام } } }
+    delete: { tags: [portal], summary: "إلغاء رمز وجلسته", responses: { '200': { description: تم } } }
+  /api/guardians:
+    get: { tags: [portal], summary: "قائمة أولياء الأمور داخل النطاق مع الأبناء المرتبطين", responses: { '200': { description: قائمة } } }
+    post:
+      tags: [portal]
+      summary: "إنشاء حساب ولي أمر مع ربط اختياري بطالب داخل النطاق"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, username, password]
+              properties:
+                name: { type: string }
+                username: { type: string }
+                password: { type: string }
+                phone: { type: string, nullable: true }
+                studentId: { type: string, nullable: true }
+                relation: { type: string, nullable: true }
+      responses: { '201': { description: أُنشئ }, '409': { $ref: '#/components/responses/ApiError' } }
+  /api/guardians/{id}/links:
+    post:
+      tags: [portal]
+      summary: "ربط ولي أمر بطالب (فحص النطاق والتكرار، ويوسع نطاق الحساب عند الحاجة)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [studentId], properties: { studentId: { type: string }, relation: { type: string, nullable: true } } }
+      responses: { '201': { description: أُضيف الربط }, '409': { $ref: '#/components/responses/ApiError' } }
+    delete:
+      tags: [portal]
+      summary: "فصل ربط ولي أمر عن طالب (?studentId=)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: studentId, in: query, required: true, schema: { type: string } }]
+      responses: { '200': { description: تم } }
+  /api/portal:
+    post:
+      tags: [portal]
+      summary: "دخول بوابة ولي الأمر بالرمز أو خروج (?action=logout)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string } } }
+      responses: { '200': { description: دخول ناجح }, '401': { $ref: '#/components/responses/ApiError' }, '429': { $ref: '#/components/responses/ApiError' } }
+    get: { tags: [portal], summary: "بيانات الطالب المصرح بها (?action=overview)", responses: { '200': { description: التقدم والجلسات والحضور }, '401': { $ref: '#/components/responses/ApiError' } } }
+  /api/me/progress:
+    get: { tags: [auth], summary: "تقدم الطالب المسجل نفسه", responses: { '200': { description: التقدم } } }
+  /api/audit:
+    get: { tags: [audit], summary: "سجل التدقيق والأحداث الأمنية (audit:read — قراءة فقط)", responses: { '200': { description: قائمة } } }
+  /api/permissions:
+    get: { tags: [audit], summary: "مصفوفة الصلاحيات لكل دور (توثيقية)", responses: { '200': { description: المصفوفة } } }
+  /api/identity:
+    get: { tags: [settings], summary: "سمة الهوية العامة غير الحساسة — تطبقها شاشة الدخول والبوابة قبل المصادقة", responses: { '200': { description: '{ theme }' } } }
+  /api/dropdowns:
+    get: { tags: [orgs], summary: "قوائم منسدلة مقيّدة بالنطاق", responses: { '200': { description: مجمعات/مساجد/مستويات/حلقات } } }
+components:
+  responses:
+    ApiError:
+      description: خطأ برسالة عربية
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
