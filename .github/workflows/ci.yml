@@ -29,6 +29,7 @@ jobs:
       - run: bunx prisma migrate deploy
       - run: bunx eslint .
       - run: bunx tsc --noEmit
+      - run: bunx tla "verification/*.tla.ts" -noTE   # التحقق الرسمي TLA-ts (6 نماذج)
       - run: bunx next build
       - run: cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/
       # الاختبارات تضرب خادماً حياً على :3000 — مدير نظام + بيانات معاينة على قاعدة CI المؤقتة

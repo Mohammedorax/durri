@@ -123,7 +123,8 @@ export const payrollUpdateSchema = z.object({
   bonus: z.number().int().min(0).max(10_000_000).optional(),
   deduction: z.number().int().min(0).max(10_000_000).optional(),
   note: z.string().max(300).optional().nullable(),
-  status: z.enum(['PENDING', 'PAID']).optional(),
+  // الإرجاع فقط عبر التحديث العام؛ الاعتماد (PAID) حصري لمسار /pay مع paidAt
+  status: z.enum(['PENDING']).optional(),
 });
 
 export const payrollPaySchema = z.object({

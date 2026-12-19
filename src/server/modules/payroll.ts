@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { badRequest, forbidden, notFound } from '@/server/errors';
 import { AuthContext, assertInScope, scopeFilter } from '@/server/rbac';
 import { Prisma, PayrollStatus } from '@prisma/client';
+import { payrollAmountsEditable, payrollUpdateAllowsStatus } from '@/server/policies/payroll';
 
 export interface PayrollListArgs {
   year: number; month: number;
@@ -85,10 +86,13 @@ export async function upsertPayroll(ctx: AuthContext, input: {
   });
   if (existing) {
     if (existing.status === 'PAID') throw forbidden('لا يمكن تعديل راتب معتمد الصرف — أرجعه إلى «مستحق» أولاً');
-    return db.teacherSalary.update({
-      where: { id: existing.id },
+    // كتابة مشروطة ذرّية: اعتماد الصرف بين القراءة والكتابة لا يُتجاوز (count = 0 → رفض)
+    const written = await db.teacherSalary.updateMany({
+      where: { id: existing.id, status: { not: 'PAID' } },
       data: { baseAmount: input.baseAmount, bonus: input.bonus ?? 0, deduction: input.deduction ?? 0, note: input.note ?? undefined },
     });
+    if (written.count === 0) throw forbidden('لا يمكن تعديل راتب معتمد الصرف — أرجعه إلى «مستحق» أولاً');
+    return db.teacherSalary.findUniqueOrThrow({ where: { id: existing.id } });
   }
   return db.teacherSalary.create({
     data: {
@@ -126,17 +130,24 @@ export async function updatePayroll(ctx: AuthContext, id: string, input: {
   baseAmount?: number; bonus?: number; deduction?: number; note?: string | null; status?: PayrollStatus;
 }) {
   const row = await getPayrollOrThrow(ctx, id);
-  if (row.status === 'PAID' && input.status !== 'PENDING' && (input.baseAmount !== undefined || input.bonus !== undefined || input.deduction !== undefined)) {
+  // الاعتماد (PAID) حصري لمسار الصرف markPaid الذي يضبط paidAt؛ مسار التحديث العام لا يرفع الحالة
+  if (!payrollUpdateAllowsStatus(input.status)) {
+    throw forbidden('اعتماد الصرف يتم عبر مسار الصرف المخصص؛ لا يمكن رفع الحالة من هنا');
+  }
+  const amountsProvided = input.baseAmount !== undefined || input.bonus !== undefined || input.deduction !== undefined;
+  if (amountsProvided && !payrollAmountsEditable(row.status, input.status)) {
     throw forbidden('لا يمكن تعديل مبالغ راتب معتمد الصرف — أرجعه إلى «مستحق» أولاً');
   }
   const reverting = input.status === 'PENDING' && row.status === 'PAID';
-  return db.teacherSalary.update({
-    where: { id: row.id },
+  // تحديث ذرّي مشروط بالحالة المقروءة: اعتماد/إرجاع متزامن بين القراءة والكتابة لا يُستبدل صامتاً
+  const written = await db.teacherSalary.updateMany({
+    where: { id: row.id, status: row.status },
     data: {
       baseAmount: input.baseAmount, bonus: input.bonus, deduction: input.deduction,
       note: input.note === undefined ? undefined : (input.note ?? undefined),
       ...(reverting ? { status: 'PENDING' as PayrollStatus, paidAt: null, paidMethod: null } : {}),
-      ...(input.status && !reverting ? { status: input.status } : {}),
     },
   });
+  if (written.count === 0) throw forbidden('تغيّرت حالة السطر أثناء التعديل — أعد المحاولة');
+  return db.teacherSalary.findUniqueOrThrow({ where: { id: row.id } });
 }

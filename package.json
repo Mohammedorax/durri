@@ -20,6 +20,7 @@
     "seed:demo": "bun scripts/seed-demo.ts",
     "api:types": "openapi-typescript docs/openapi.yaml -o src/types/api.d.ts",
     "test": "bun test",
+    "verify:tla": "node scripts/tla-run.mjs verification",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -100,6 +101,7 @@
     "eslint-config-next": "^16.1.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4",
+    "tla": "0.0.22",
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
   },
@@ -111,3 +113,4 @@
     "unrs-resolver"
   ]
 }
+

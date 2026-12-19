@@ -4,6 +4,7 @@ import { badRequest, notFound } from '@/server/errors';
 import { AuthContext, assertInScope } from '@/server/rbac';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_FIELDS } from '@/server/modules/custom-fields';
+import { clampIntSetting, mergeKeyList, pickExportKeys } from '@/server/policies/settings';
 
 export interface SectionDefinition {
   key: string;
@@ -156,10 +157,8 @@ export async function exportColumnsFor(ctx: AuthContext, entity: ExportEntity): 
   const allowed = allowedListKeys(section, entity);
   const effective = await effectiveSettings('export', ctx.complexId);
   const raw = effective[entity];
-  const list = Array.isArray(raw) ? raw.map(String) : [];
-  const picked = [...new Set(list)].filter((k) => allowed.includes(k));
   // قائمة مخزَّنة خالية أو كلها مفاتيح سابقة = الافتراضي (التصدير لا يخرج بلا أعمدة)
-  return picked.length ? picked : (section.defaults[entity] as string[]);
+  return pickExportKeys(raw, allowed, section.defaults[entity] as string[]);
 }
 
 /** ركائز خطوط الطباعة الرسمية — تُحوَّل إلى font-family في صفحات الطباعة */
@@ -213,18 +212,14 @@ export interface PortalLimits { tokenTtlDays: number; sessionTtlHours: number; m
 
 /** حدود البوابة الفعالة مع حماية من قيمة قديمة خارج النطاق — كل استهلاك للإعدادات يمر من هنا */
 export async function portalLimits(): Promise<PortalLimits> {
-  const clamp = (v: unknown, def: number, min: number, max: number) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def;
-  };
   let effective: Record<string, unknown> = {};
   try {
     effective = await effectiveSettings('portal', null);
   } catch { /* قاعدة بيانات معطلة عند قراءة إعداد أمني: تُستخدم القيم الافتراضية الصارمة */ }
   return {
-    tokenTtlDays: clamp(effective.tokenTtlDays, 90, 1, 365),
-    sessionTtlHours: clamp(effective.sessionTtlHours, 12, 1, 168),
-    maxLoginFailures: clamp(effective.maxLoginFailures, 5, 3, 20),
+    tokenTtlDays: clampIntSetting(effective.tokenTtlDays, 90, 1, 365),
+    sessionTtlHours: clampIntSetting(effective.sessionTtlHours, 12, 1, 168),
+    maxLoginFailures: clampIntSetting(effective.maxLoginFailures, 5, 3, 20),
   };
 }
 
@@ -249,9 +244,7 @@ export const KEY_RULES: Record<string, { min?: number; max?: number; oneOf?: rea
 /** قيمة مخزَّنة تُعاد إلى نوعها الصحيح: مصفوفة حُفظت نصاً في نسخة سابقة (String(got)) تُفكَّك لمصفوفة مفاتيح معتمدة */
 function normalizeValue(section: SectionDefinition, key: string, value: unknown): unknown {
   if (Array.isArray(section.defaults[key])) {
-    const allowed = new Set(allowedListKeys(section, key));
-    const items = Array.isArray(value) ? value : typeof value === 'string' && value ? value.split(',') : [];
-    return [...new Set(items.map(String))].filter((v) => allowed.has(v));
+    return mergeKeyList(value, allowedListKeys(section, key));
   }
   return value;
 }

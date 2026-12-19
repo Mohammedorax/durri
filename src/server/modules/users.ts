@@ -144,8 +144,21 @@ export async function updateUser(ctx: AuthContext, id: string, input: { name?: s
   return db.user.update({ where: { id }, data: { name: input.name, phone: input.phone, email: input.email } });
 }
 
-async function activeAdminCount(excludeUserId?: string): Promise<number> {
-  return db.roleAssignment.count({
+const ADMIN_GUARD_LOCK_ID = 9_182_734;
+
+/**
+ * عمليات تغيّر صلاحيات المديرين تُنفَّذ داخل معاملة واحدة تحت قفل استشاري:
+ * فحص «آخر مدير نشط» وعدّه يريان الحالة المثبَّتة بعد انتظار القفل، فلا يعبر مديران متزامنان.
+ */
+async function withAdminGuard<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADMIN_GUARD_LOCK_ID}::bigint)`;
+    return fn(tx);
+  });
+}
+
+async function activeAdminCount(tx: Prisma.TransactionClient, excludeUserId?: string): Promise<number> {
+  return tx.roleAssignment.count({
     where: {
       role: 'ADMIN', isActive: true,
       ...(excludeUserId ? { user: { id: { not: excludeUserId } } } : {}),
@@ -155,39 +168,39 @@ async function activeAdminCount(excludeUserId?: string): Promise<number> {
 
 export async function setUserStatus(ctx: AuthContext, id: string, isActive: boolean) {
   if (!ctx.permissions.includes('*')) throw forbidden('إدارة المستخدمين متاحة لمدير النظام فقط');
-  const user = await db.user.findUnique({ where: { id }, include: { assignments: { where: { isActive: true } } } });
-  if (!user || user.archivedAt) throw notFound('المستخدم غير موجود');
-  if (user.id === ctx.userId && !isActive) throw badRequest('لا يمكنك إيقاف حسابك الخاص');
-  const isAdmin = user.assignments.some((a) => a.role === 'ADMIN');
-  if (isAdmin && !isActive && (await activeAdminCount(user.id)) === 0) {
-    throw badRequest('لا يمكن إيقاف آخر مدير نظام نشط');
-  }
-  // الإيقاف وإبطال الجلسات في معاملة واحدة: لا حالة أمنية وسطية (حساب موقوف وجلساته حية)
-  await db.$transaction([
-    db.user.update({ where: { id }, data: { isActive } }),
-    ...(isActive
-      ? []
-      : [db.staffSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } })]),
-  ]);
-  return { ok: true };
+  return withAdminGuard(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id }, include: { assignments: { where: { isActive: true } } } });
+    if (!user || user.archivedAt) throw notFound('المستخدم غير موجود');
+    if (user.id === ctx.userId && !isActive) throw badRequest('لا يمكنك إيقاف حسابك الخاص');
+    const isAdmin = user.assignments.some((a) => a.role === 'ADMIN');
+    if (isAdmin && !isActive && (await activeAdminCount(tx, user.id)) === 0) {
+      throw badRequest('لا يمكن إيقاف آخر مدير نظام نشط');
+    }
+    // الإيقاف وإبطال الجلسات في المعاملة نفسها: لا حالة أمنية وسطية (حساب موقوف وجلساته حية)
+    await tx.user.update({ where: { id }, data: { isActive } });
+    if (!isActive) {
+      await tx.staffSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    }
+    return { ok: true };
+  });
 }
 
 export async function archiveUser(ctx: AuthContext, id: string) {
   if (!ctx.permissions.includes('*')) throw forbidden('إدارة المستخدمين متاحة لمدير النظام فقط');
-  const user = await db.user.findUnique({ where: { id }, include: { assignments: { where: { isActive: true } } } });
-  if (!user) throw notFound('المستخدم غير موجود');
-  if (user.archivedAt) throw badRequest('المستخدم مؤرشف بالفعل');
-  if (user.id === ctx.userId) throw badRequest('لا يمكنك أرشفة حسابك الخاص');
-  const isAdmin = user.assignments.some((a) => a.role === 'ADMIN');
-  if (isAdmin && (await activeAdminCount(user.id)) === 0) {
-    throw badRequest('لا يمكن أرشفة آخر مدير نظام نشط');
-  }
-  // الأرشفة وإبطال الجلسات في معاملة واحدة
-  await db.$transaction([
-    db.user.update({ where: { id }, data: { archivedAt: new Date(), isActive: false } }),
-    db.staffSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),
-  ]);
-  return { ok: true };
+  return withAdminGuard(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id }, include: { assignments: { where: { isActive: true } } } });
+    if (!user) throw notFound('المستخدم غير موجود');
+    if (user.archivedAt) throw badRequest('المستخدم مؤرشف بالفعل');
+    if (user.id === ctx.userId) throw badRequest('لا يمكنك أرشفة حسابك الخاص');
+    const isAdmin = user.assignments.some((a) => a.role === 'ADMIN');
+    if (isAdmin && (await activeAdminCount(tx, user.id)) === 0) {
+      throw badRequest('لا يمكن أرشفة آخر مدير نظام نشط');
+    }
+    // الأرشفة وإبطال الجلسات في المعاملة نفسها
+    await tx.user.update({ where: { id }, data: { archivedAt: new Date(), isActive: false } });
+    await tx.staffSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    return { ok: true };
+  });
 }
 
 export async function restoreUser(ctx: AuthContext, id: string) {
@@ -231,17 +244,18 @@ export async function createAssignment(ctx: AuthContext, userId: string, input: 
 
 export async function deactivateAssignment(ctx: AuthContext, assignmentId: string) {
   if (!ctx.permissions.includes('*')) throw forbidden('إدارة التعيينات متاحة لمدير النظام فقط');
-  const assignment = await db.roleAssignment.findUnique({ where: { id: assignmentId } });
-  if (!assignment || !assignment.isActive) throw notFound('التعيين غير موجود');
-  if (assignment.role === 'ADMIN' && (await activeAdminCount(assignment.userId)) <= 1) {
-    throw badRequest('لا يمكن إلغاء تعيين آخر مدير نظام نشط');
-  }
-  // إلغاء التعيين وإبطال جلساته في معاملة واحدة (الخادم لا يثق بنطاق قديم)
-  await db.$transaction([
-    db.roleAssignment.update({ where: { id: assignmentId }, data: { isActive: false } }),
-    db.staffSession.updateMany({ where: { activeAssignmentId: assignmentId, revokedAt: null }, data: { revokedAt: new Date() } }),
-  ]);
-  return { ok: true };
+  return withAdminGuard(async (tx) => {
+    const assignment = await tx.roleAssignment.findUnique({ where: { id: assignmentId } });
+    if (!assignment || !assignment.isActive) throw notFound('التعيين غير موجود');
+    // «آخر مدير» = لا يوجد أي تعيين ADMIN نشط لمستخدم آخر؛ وجود تعيين واحد لغيرك كافٍ للإلغاء
+    if (assignment.role === 'ADMIN' && (await activeAdminCount(tx, assignment.userId)) === 0) {
+      throw badRequest('لا يمكن إلغاء تعيين آخر مدير نظام نشط');
+    }
+    // إلغاء التعيين وإبطال جلساته في المعاملة نفسها (الخادم لا يثق بنطاق قديم)
+    await tx.roleAssignment.update({ where: { id: assignmentId }, data: { isActive: false } });
+    await tx.staffSession.updateMany({ where: { activeAssignmentId: assignmentId, revokedAt: null }, data: { revokedAt: new Date() } });
+    return { ok: true };
+  });
 }
 
 export function roleLabel(role: Role): string {

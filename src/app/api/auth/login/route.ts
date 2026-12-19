@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { handle, json, parseJson, clientIp, setSessionCookie, assertMutationAllowed } from '@/server/api';
 import { verifyPassword, hashPassword, needsRehash } from '@/server/passwords';
-import { checkRateLimit, recordAttempt, resetRateLimit, pruneMaintenance } from '@/server/rate-limit';
+import { claimRateLimit, finalizeFailedAttempts, recordAttempt, resetRateLimit, pruneMaintenance } from '@/server/rate-limit';
 import { logAudit } from '@/server/audit';
 import { ApiError, tooMany } from '@/server/errors';
 import { STAFF_COOKIE, STAFF_TTL_MS } from '@/server/config';
@@ -32,26 +32,28 @@ export async function POST(req: NextRequest) {
     const { username, password } = await parseJson(req, schema);
     const identifier = username.trim().toLowerCase();
 
-    // حاجب ثانٍ على مستوى IP: يمنع مسح كلمات المرور عبر توزيع الأسماء (بحد أرحم لحساب IP مشترك)
-    const ipLimit = await checkRateLimit('STAFF_LOGIN_IP', ip ?? 'unknown', { maxFailures: 20 });
-    if (!ipLimit.allowed) {
-      await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: 'تجاوز محاولات الدخول من عنوان IP واحد', ip });
-      throw tooMany(`تم تجاوز عدد محاولات الدخول المسموح، حاول بعد ${Math.ceil(ipLimit.retryAfterSec / 60)} دقيقة`);
-    }
-
-    // سقف المحاولات الفاشلة من الإعدادات («أقصى محاولات دخول فاشلة») — كانت القيمة 5 ثابتة والخيار معروضاً بلا أثر
+    // حجز خانة المحاولة ذرّياً قبل التحقق: القنوات الثلاث (IP، الحساب، ثنائي الحساب+IP)
+    // تُفحص وتُحجز في معاملة واحدة فلا تتجاوز طلبات متزامنة السقف.
+    const scopedKey = `${identifier}|${ip ?? 'unknown'}`;
+    // سقف المحاولات الفاشلة من الإعدادات («أقصى محاولات دخول فاشلة»)
     const limits = await portalLimits();
-    const limit = await checkRateLimit('STAFF_LOGIN', `${identifier}|${ip ?? 'unknown'}`, { maxFailures: limits.maxLoginFailures });
-    // سقف واسع على الحساب نفسه (بغض النظر عن IP): يحدّ من هجوم موزّع مركّز دون أن يحجب مهاجم واحد صاحب الحساب
-    const idWideLimit = await checkRateLimit('STAFF_LOGIN_ID', identifier, { maxFailures: 50 });
-    if (!idWideLimit.allowed) {
-      await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: `تجاوز محاولات الدخول الموزعة للمستخدم ${identifier}`, ip, meta: { identifier } });
-      throw tooMany(`تم تجاوز عدد محاولات الدخول المسموح، حاول بعد ${Math.ceil(idWideLimit.retryAfterSec / 60)} دقيقة`);
+    const claim = await claimRateLimit([
+      { channel: 'STAFF_LOGIN_IP', identifier: ip ?? 'unknown', maxFailures: 20, ip },
+      // سقف واسع على الحساب نفسه (بغض النظر عن IP): يحدّ من هجوم موزّع مركّز دون أن يحجب مهاجم واحد صاحب الحساب
+      { channel: 'STAFF_LOGIN_ID', identifier, maxFailures: 50, ip },
+      { channel: 'STAFF_LOGIN', identifier: scopedKey, maxFailures: limits.maxLoginFailures, ip },
+    ]);
+    if (!claim.allowed) {
+      if (claim.channel === 'STAFF_LOGIN_IP') {
+        await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: 'تجاوز محاولات الدخول من عنوان IP واحد', ip });
+      } else if (claim.channel === 'STAFF_LOGIN_ID') {
+        await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: `تجاوز محاولات الدخول الموزعة للمستخدم ${identifier}`, ip, meta: { identifier } });
+      } else {
+        await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: `تجاوز محاولات الدخول للمستخدم ${identifier}`, ip, meta: { identifier } });
+      }
+      throw tooMany(`تم تجاوز عدد محاولات الدخول المسموح، حاول بعد ${Math.ceil(claim.retryAfterSec / 60)} دقيقة`);
     }
-    if (!limit.allowed) {
-      await logAudit({ kind: 'SECURITY', action: 'staff.login.rate_limited', summary: `تجاوز محاولات الدخول للمستخدم ${identifier}`, ip, meta: { identifier } });
-      throw tooMany(`تم تجاوز عدد محاولات الدخول المسموح، حاول بعد ${Math.ceil(limit.retryAfterSec / 60)} دقيقة`);
-    }
+    const { attemptIds } = claim;
 
     const user = await db.user.findUnique({
       where: { username: identifier },
@@ -66,15 +68,8 @@ export async function POST(req: NextRequest) {
     // تجزئة وهمية عند عدم وجود المستخدم: توحيد زمن الاستجابة حتى لا يكشف التوقيت وجود الاسم
     const DUMMY_HASH = 's2$16384$8$1$27a7bf244e934a07ca9ff0ecd7604d4c$308f7c29271a39962a796815a271e4937967e6e137419f002b386716653666c88831fb8ff1bf21c2058406fdaf4982fa1991558b53b681fa86e683d511dcd6a1';
     const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-    // مفتاح الحاجب الصارم = ثنائية (حساب+IP): فشل مهاجم بعيد لا يحجب صاحب الحساب من دخوله
-    const scopedKey = `${identifier}|${ip ?? 'unknown'}`;
-    const recordFailure = (detail: string) =>
-      Promise.all([
-        recordAttempt({ channel: 'STAFF_LOGIN', identifier: scopedKey, ip, success: false, detail }),
-        recordAttempt({ channel: 'STAFF_LOGIN_ID', identifier, ip, success: false, detail }),
-        // قناة IP كانت تُفحص ولا تُكتب أبداً (ثغرة مراجعة): بدونها لا يعمل حاجز الـ20 فشلاً إطلاقاً
-        recordAttempt({ channel: 'STAFF_LOGIN_IP', identifier: ip ?? 'unknown', ip, success: false, detail }),
-      ]);
+    // صفوف الحجز سُجّلت أصلاً كإخفاقات محسوبة؛ نثبّت سبب الفشل فقط
+    const recordFailure = (detail: string) => finalizeFailedAttempts(attemptIds, detail);
     if (!user || !ok) {
       await recordFailure(user ? 'wrong_password' : 'unknown_user');
       await logAudit({ kind: 'SECURITY', action: 'staff.login.failed', summary: 'محاولة دخول فاشلة', ip, meta: { identifier } });

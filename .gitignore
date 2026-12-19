@@ -71,3 +71,7 @@ backups/
 /tool-results/
 __pycache__/
 *.pyc
+
+# مخرجات مسارات TLA-ts عند المخالفات (tla -noTE يمنعها أصلاً)
+*_TTrace_*.tla
+*.tla.bin

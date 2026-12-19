@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير التحقق الرسمي TLA-ts — دُرِّي (قبل/بعد)</title>
+<style>
+  :root{
+    --bg:#f3f1ea; --card:#fffdf8; --ink:#1b1917; --muted:#6f6759; --line:#e2dccd;
+    --green:#0e5a44; --green-soft:#e6f2ed; --green-line:#bfe0d2;
+    --red:#a12a2a; --red-soft:#fbeaea; --red-line:#efcaca;
+    --amber:#8a6110; --amber-soft:#fbf2de; --amber-line:#edd7a3;
+    --blue:#1e4c74; --blue-soft:#e9f0f8; --blue-line:#c6d7e9;
+    --radius:16px; --shadow:0 16px 44px -30px rgba(0,0,0,.38);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  .wrap{max-width:1180px;margin:0 auto;padding:30px 22px 64px}
+  .hero{background:linear-gradient(135deg,#0e5a44,#0a3b2d);color:#fff;border-radius:22px;padding:28px 32px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;inset-inline-start:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .kicker{font-size:12.5px;letter-spacing:.05em;opacity:.85;margin:0 0 6px}
+  h1{margin:0 0 6px;font-size:26px;line-height:1.4}
+  .hero p{margin:0;font-size:14.5px;opacity:.93;max-width:840px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{border-radius:999px;padding:4px 13px;font-size:12.5px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);display:inline-flex;align-items:center;gap:6px}
+  .chip .d{width:8px;height:8px;border-radius:50%;background:#7fe0b8;display:inline-block}
+  .chip.gold .d{background:#ffd37a}
+
+  h2{font-size:19px;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+  h2 .n{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--green-soft);color:var(--green);font-size:13px;font-weight:700}
+  section{margin-top:26px}
+
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi .v{font-size:27px;font-weight:800;line-height:1.2}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.bad .v{color:var(--red)} .kpi.good .v{color:var(--green)} .kpi.blue .v{color:var(--blue)}
+
+  .beforeafter{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .ba-col{padding:10px 14px;border-radius:12px}
+  .ba-col.before{background:var(--red-soft);border:1px solid var(--red-line)}
+  .ba-col.after{background:var(--green-soft);border:1px solid var(--green-line)}
+  .ba-col h3{margin:0 0 4px;font-size:14.5px}
+  .ba-col p{margin:0;font-size:12.5px;color:#4c463d}
+  .ba-arrow{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
+  .ba-col ul{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px}
+  .ba-col li{margin-bottom:3px}
+
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .model{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+  .model .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .model h3{margin:0;font-size:14.5px}
+  .file{font-family:Consolas,ui-monospace,monospace;font-size:11px;direction:ltr;background:#f1ede4;border:1px solid var(--line);border-radius:7px;padding:1px 6px;color:#4b463d;white-space:nowrap}
+  .pill{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid;white-space:nowrap;font-weight:600}
+  .pill.red{background:var(--red-soft);color:var(--red);border-color:var(--red-line)}
+  .pill.green{background:var(--green-soft);color:var(--green);border-color:var(--green-line)}
+  .row{display:grid;grid-template-columns:72px 1fr;gap:8px;font-size:12.5px}
+  .row .k{color:var(--muted);font-size:12px}
+  .stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+  .stat{font-size:11.5px;background:#f7f3ea;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:#4b463d}
+
+  .bug{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:9px}
+  .bug .head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .bug h3{margin:0;font-size:14.5px}
+  .prop{font-family:Consolas,ui-monospace,monospace;font-size:11px;direction:ltr;color:#5b2a76;background:#f5eefb;border:1px solid #e6d5f3;border-radius:7px;padding:1px 6px;white-space:nowrap}
+  .trace{display:flex;flex-wrap:wrap;gap:5px;align-items:center;direction:ltr;justify-content:flex-end}
+  .stepchip{font-family:Consolas,ui-monospace,monospace;font-size:11px;background:var(--red-soft);border:1px solid var(--red-line);color:var(--red);border-radius:7px;padding:2px 7px;white-space:nowrap}
+  .stepchip.ok{background:var(--green-soft);border-color:var(--green-line);color:var(--green)}
+  .arrowchip{color:var(--muted);font-size:12px}
+  .cause{font-size:12.5px;color:#4c463d}
+  .fixbox{background:var(--green-soft);border:1px solid var(--green-line);border-radius:9px;padding:7px 10px;font-size:12.5px;color:#143f32}
+  .fixbox b{font-weight:700}
+  .afterline{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .afterline .check{color:var(--green);font-weight:700}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .panel ul{margin:0;padding-inline-start:19px;font-size:13px}
+  .panel li{margin-bottom:5px}
+  .gates{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .gate{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--green-line);background:var(--green-soft);color:var(--green);border-radius:9px;padding:5px 11px;font-weight:600}
+  .gate.wait{border-color:var(--amber-line);background:var(--amber-soft);color:var(--amber)}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.beforeafter{grid-template-columns:1fr}.ba-arrow{height:20px}.ba-col{}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="kicker">تقرير ما بعد التنفيذ — التحقق الرسمي بـ TLA-ts ضمن CI</p>
+    <h1>من 6 مخالفات مكتشفة إلى 6 نماذج خضراء — أخطاء دُرِّي أُصلحت وأُثبتت</h1>
+    <p>استُخدمت TLA-ts (حزمة <span dir="ltr">tla@0.0.22</span>) لنمذجة المسارات الحالة-حرجة واستكشاف حالاتها ضمن حدود معلنة، ثم أُصلحت جذور المخالفات وأُعيد تشغيل النماذج نفسها دون تخفيف أي خاصية.</p>
+    <div class="chips">
+      <span class="chip"><i class="d"></i> النماذج: 6/6 ناجحة</span>
+      <span class="chip"><i class="d"></i> الاختبارات: 90/90 ناجحة</span>
+      <span class="chip gold"><i class="d"></i> مخالفات TLA قبل الإصلاح: 6</span>
+      <span class="chip"><i class="d"></i> مخالفات بعد الإصلاح: 0</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="kpis">
+      <div class="kpi bad"><div class="v">6</div><div class="l">مخالفات ثوابت كشفتها TLA-ts قبل الإصلاح</div></div>
+      <div class="kpi good"><div class="v">0</div><div class="l">مخالفات بعد الإصلاح بنماذج التزامن نفسها</div></div>
+      <div class="kpi blue"><div class="v">6</div><div class="l">نماذج TLA-ts تغطي 6 وحدات حرجة</div></div>
+      <div class="kpi blue"><div class="v">+1</div><div class="l">خطأ منطقي إضافي أُصلح (شرط آخر مدير)</div></div>
+      <div class="kpi good"><div class="v">90</div><div class="l">اختبار Bun ناجح (86 + 4 انحدارات جديدة)</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">١</span> قبل ← بعد</h2>
+    <div class="beforeafter">
+      <div class="ba-col before">
+        <h3>قبل الإصلاح — TLA-ts يلتقط 6 مسارات مضادة</h3>
+        <ul>
+          <li>تدويران متزامنان لرمز واحد ينتجان <b>بديلين نشطين</b>.</li>
+          <li>رمز يُلغى أثناء دخول بوابة جارٍ فتبقى له <b>جلسة حية</b>.</li>
+          <li><span dir="ltr">PATCH</span> يرفع الراتب إلى <b>PAID بلا paidAt</b> (تجاوز مسار الصرف).</li>
+          <li>كتابة غير مشروطة على سطر راتب <b>اعتُمد بين القراءة والكتابة</b>.</li>
+          <li>تعطيل مديري نظام متزامنين يترك <b>صفر مدراء نشطين</b>.</li>
+          <li>طلبات دخول متزامنة تتجاوز <b>سقف المحاولات</b> (6 تحققات بدل 5).</li>
+        </ul>
+      </div>
+      <div class="ba-arrow">⟵</div>
+      <div class="ba-col after">
+        <h3>بعد الإصلاح — إعادة تشغيل النماذج الستة</h3>
+        <ul>
+          <li>تسلسل بحجز شرطي <span dir="ltr">revokedAt = null</span> داخل معاملة واحدة.</li>
+          <li>إنشاء جلسة البوابة يحجز الرمز ذرّياً في المعاملة نفسها.</li>
+          <li>الاعتماد حصراً عبر <span dir="ltr">/pay</span> مع <span dir="ltr">paidAt</span>.</li>
+          <li>تحديثات <span dir="ltr">updateMany</span> مشروطة بالحالة المقروءة.</li>
+          <li>قفل استشاري <span dir="ltr">pg_advisory_xact_lock</span> + عدّ وتحديث في معاملة واحدة.</li>
+          <li>حجز خانة ذرّي لكل القنوات قبل التحقق مع مهلة انتظار قصيرة.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">٢</span> حالة النماذج الستة (بعد الإصلاح)</h2>
+    <div class="grid3">
+      <article class="model">
+        <div class="top"><h3>رموز بوابة ولي الأمر</h3><span class="pill green">ناجح</span></div>
+        <span class="file">tokens.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>رمز نشط واحد للتدوير · لا جلسة لرمز ملغى · TTL داخل ‎[1,365]‎</span></div>
+        <div class="stats"><span class="stat">133 حالة</span><span class="stat">16 مميزة</span><span class="stat">عمق 3</span></div>
+      </article>
+      <article class="model">
+        <div class="top"><h3>رواتب المعلمين</h3><span class="pill green">ناجح</span></div>
+        <span class="file">payroll.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>PAID يلزمه paidAt · مبالغ المعتمد ثابتة حتى الإرجاع</span></div>
+        <div class="stats"><span class="stat">73 حالة</span><span class="stat">24 مميزة</span><span class="stat">عمق 9</span></div>
+      </article>
+      <article class="model">
+        <div class="top"><h3>حراسة آخر مدير نظام</h3><span class="pill green">ناجح</span></div>
+        <span class="file">admin-guard.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>وجود مدير نظام نشط واحد على الأقل دائماً</span></div>
+        <div class="stats"><span class="stat">3 حالات</span><span class="stat">3 مميزة</span><span class="stat">عمق 2</span></div>
+      </article>
+      <article class="model">
+        <div class="top"><h3>حاجز محاولات الدخول</h3><span class="pill green">ناجح</span></div>
+        <span class="file">rate-limit.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>عدد التحققات داخل النافذة ≤ maxFailures</span></div>
+        <div class="stats"><span class="stat">117 حالة</span><span class="stat">42 مميزة</span><span class="stat">عمق 14</span></div>
+      </article>
+      <article class="model">
+        <div class="top"><h3>ترقيم الشهادات التسلسلي</h3><span class="pill green">ناجح</span></div>
+        <span class="file">serial.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>تفرد الرقم · عدم إعادة استخدام الملغى · صيغة ‎CT-YYYY-NNNNN‎</span></div>
+        <div class="stats"><span class="stat">32 حالة</span><span class="stat">22 مميزة</span><span class="stat">عمق 8</span></div>
+      </article>
+      <article class="model">
+        <div class="top"><h3>طبقات الإعدادات والتحقق</h3><span class="pill green">ناجح</span></div>
+        <span class="file">settings.tla.ts</span>
+        <div class="row"><span class="k">الثوابت</span><span>أولوية الاستثناء · قوائم تصدير ضمن المسموح وغير فارغة · حدود الأعداد</span></div>
+        <div class="stats"><span class="stat">1921 حالة</span><span class="stat">96 مميزة</span><span class="stat">عمق 6</span></div>
+      </article>
+    </div>
+    <p class="note">النماذج تستورد الدوال النقية المشتركة من <span dir="ltr">src/server/policies/</span> وتُشغَّل عبر <span dir="ltr">bun run verify:tla</span> (وفي CI على Linux عبر <span dir="ltr">bunx tla "verification/*.tla.ts" -noTE</span>). النجاح يخص الحالات ضمن الحدود المعلنة في كل نموذج.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">٣</span> الأخطاء المُصلَحة (مسارات مضادة ← إصلاح ← إثبات)</h2>
+    <div class="grid2">
+
+      <article class="bug">
+        <div class="head"><h3>١) تدوير الرمز المتزامن ينتج بديلين نشطين</h3><span class="prop">oneSuccessorPerToken</span></div>
+        <div class="trace">
+          <span class="stepchip">readA</span><span class="arrowchip">→</span>
+          <span class="stepchip">readB</span><span class="arrowchip">→</span>
+          <span class="stepchip">revokeA</span><span class="arrowchip">→</span>
+          <span class="stepchip">createChildA</span><span class="arrowchip">→</span>
+          <span class="stepchip">revokeB</span><span class="arrowchip">→</span>
+          <span class="stepchip">createChildB</span>
+        </div>
+        <div class="cause">قراءة الرمز ثم الإلغاء ثم الإنشاء في معاملات منفصلة تسمح لتدويرين بالمرور من فحص <span dir="ltr">revokedAt</span> معاً.</div>
+        <div class="fixbox"><b>الإصلاح:</b> <span dir="ltr">rotateToken</span> في معاملة تفاعلية واحدة مع <span dir="ltr">updateMany({ id, revokedAt: null })</span>؛ الخاسر يُرفض (404) والبديل يُنشأ مع <span dir="ltr">rotatedFromId</span>.</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>اختبار الانحدار: تدويران متزامنان → 200 واحد + رفض واحد + رمز نشط واحد.</span></div>
+      </article>
+
+      <article class="bug">
+        <div class="head"><h3>٢) جلسة حية لرمز أُلغي أثناء الدخول</h3><span class="prop">revokedTokenHasNoPortalSession</span></div>
+        <div class="trace">
+          <span class="stepchip">readA</span><span class="arrowchip">→</span>
+          <span class="stepchip">portalLoginCheck</span><span class="arrowchip">→</span>
+          <span class="stepchip">revokeA</span><span class="arrowchip">→</span>
+          <span class="stepchip">portalLoginCreate</span>
+        </div>
+        <div class="cause">مسار <span dir="ltr">/api/portal</span> يفحص الرمز ثم ينشئ الجلسة في استعلام لاحق؛ الإلغاء بينهما لا يُرى.</div>
+        <div class="fixbox"><b>الإصلاح:</b> إنشاء الجلسة داخل معاملة تحجز الرمز ذرّياً (<span dir="ltr">revokedAt: null</span> والصلاحية سارية)؛ الخاسر 401.</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>النموذج يثبت: لا اجتماع لحالة «ملغى» مع جلسة نشطة.</span></div>
+      </article>
+
+      <article class="bug">
+        <div class="head"><h3>٣) اعتماد الراتب عبر PATCH بلا paidAt</h3><span class="prop">paidRequiresReceipt</span></div>
+        <div class="trace">
+          <span class="stepchip">State 1: PENDING</span><span class="arrowchip">→</span>
+          <span class="stepchip">updateSetsPaidDirect</span><span class="arrowchip">→</span>
+          <span class="stepchip">State 2: PAID, paidAt=false</span>
+        </div>
+        <div class="cause"><span dir="ltr">payrollUpdateSchema</span> سمح بـ<span dir="ltr">status: 'PAID'</span> و<span dir="ltr">updatePayroll</span> يضبطها مباشرة متجاوزاً <span dir="ltr">markPaid</span>.</div>
+        <div class="fixbox"><b>الإصلاح:</b> المخطط يقبل <span dir="ltr">PENDING</span> فقط، و<span dir="ltr">payrollUpdateAllowsStatus</span> ترفض <span dir="ltr">PAID</span> في الخدمة أيضاً.</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>اختبار: PATCH بـPAID مرفوض 4xx، و/pay يضبط paidAt.</span></div>
+      </article>
+
+      <article class="bug">
+        <div class="head"><h3>٤) كتابة مبالغ على راتب اعتُمد أثناء الطلب</h3><span class="prop">paidAmountsImmutable</span></div>
+        <div class="trace">
+          <span class="stepchip">upsertRead (PENDING)</span><span class="arrowchip">→</span>
+          <span class="stepchip">markPaid</span><span class="arrowchip">→</span>
+          <span class="stepchip">upsertWrite(1)</span>
+        </div>
+        <div class="cause">فحص <span dir="ltr">status !== 'PAID'</span> ثم <span dir="ltr">update</span> غير مشروط؛ الصرف بين القراءة والكتابة يُستبدل بمبالغ جديدة. المسار نفسه عبر <span dir="ltr">updatePayroll</span>.</div>
+        <div class="fixbox"><b>الإصلاح:</b> <span dir="ltr">updateMany</span> شرطي (<span dir="ltr">status: { not: 'PAID' }</span> للـupsert، و<span dir="ltr">status: row.status</span> للتحديث) — <span dir="ltr">count = 0</span> → 403.</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>اختبار: تعديل المبالغ بعد الاعتماد مرفوض 403.</span></div>
+      </article>
+
+      <article class="bug">
+        <div class="head"><h3>٥) تعطيل مديري نظام متزامنين يترك صفر مدراء</h3><span class="prop">atLeastOneActiveAdmin</span></div>
+        <div class="trace">
+          <span class="stepchip">checkDeactivateA</span><span class="arrowchip">→</span>
+          <span class="stepchip">checkDeactivateB</span><span class="arrowchip">→</span>
+          <span class="stepchip">deactivateA</span><span class="arrowchip">→</span>
+          <span class="stepchip">deactivateB</span>
+        </div>
+        <div class="cause">عدّ «آخر مدير» ثم التحديث في معاملة لاحقة؛ كل طلب يرى الآخر نشطاً قبل أن يُثبّت الأول.</div>
+        <div class="fixbox"><b>الإصلاح:</b> <span dir="ltr">withAdminGuard</span>: معاملة واحدة بقفل <span dir="ltr">pg_advisory_xact_lock</span> تضم القراءة والعدّ والتحديث وإبطال الجلسات (للحالة والأرشفة وإلغاء التعيين).</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>+ إصلاح إضافي: شرط <span dir="ltr">deactivateAssignment</span> من <span dir="ltr">≤ 1</span> إلى <span dir="ltr">=== 0</span> مع اختبار حي.</span></div>
+      </article>
+
+      <article class="bug">
+        <div class="head"><h3>٦) طلبات دخول متزامنة تتجاوز سقف المحاولات</h3><span class="prop">verificationsWithinLimit</span></div>
+        <div class="trace">
+          <span class="stepchip">checkB (العدّاد 0)</span><span class="arrowchip">→</span>
+          <span class="stepchip">A يفشل ×5</span><span class="arrowchip">→</span>
+          <span class="stepchip">verifyFailB (السادسة)</span>
+        </div>
+        <div class="cause"><span dir="ltr">checkRateLimit</span> ثم التحقق ثم <span dir="ltr">recordAttempt</span> خطوات منفصلة؛ الطلب الذي مرّ مبكراً يُتحقق منه بعد نفاد السقف.</div>
+        <div class="fixbox"><b>الإصلاح:</b> <span dir="ltr">claimRateLimit</span> يحجز خانة ذرّياً لكل القنوات في معاملة واحدة بأقفال مرتبة قبل التحقق، مع انتظار قصير لحجوزات <span dir="ltr">pending</span> وتسجيل السبب لاحقاً عبر <span dir="ltr">finalizeFailedAttempts</span>.</div>
+        <div class="afterline"><span class="check">✓ PASS</span><span>اختبار: 6 طلبات متزامنة → 5 × 401 و1 × 429.</span></div>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">٤</span> البوابات النهائية</h2>
+    <div class="panel">
+      <div class="gates">
+        <span class="gate">✓ TLA-ts: 6/6 نماذج</span>
+        <span class="gate">✓ ESLint: 0 أخطاء</span>
+        <span class="gate">✓ TypeScript: 0 أخطاء</span>
+        <span class="gate">✓ next build: ناجح</span>
+        <span class="gate">✓ Bun test: 90/90</span>
+        <span class="gate wait">CI على GitHub: يُتحقق بعد الدفع</span>
+      </div>
+      <p class="note">التفاصيل الكاملة والحدود والافتراضات في <span dir="ltr">docs/verification.md</span>. النماذج: <span dir="ltr">verification/*.tla.ts</span> · الدوال النقية: <span dir="ltr">src/server/policies/</span> · اختبارات الانحدار: <span dir="ltr">tests/verification-regressions.test.ts</span>.</p>
+    </div>
+  </section>
+
+  <footer>تقرير آلي لنماذج TLA-ts — منصة دُرِّي لإدارة مراكز تحفيظ القرآن الكريم</footer>
+</div>
+</body>
+</html>

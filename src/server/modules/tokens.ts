@@ -5,9 +5,10 @@ import { AuthContext, assertInScope } from '@/server/rbac';
 import { createHash, randomBytes } from 'node:crypto';
 import { APP_SECRET, TOKEN_ALPHABET, TOKEN_LENGTH } from '@/server/config';
 import { portalLimits } from '@/server/modules/settings';
+import { clampTokenTtlDays, MAX_TOKEN_DAYS } from '@/server/policies/tokens';
 
-/** سقف صلاحية الرمز: الرمز الأبدي أو طويل الأمد خطر أمني — قيمة الإعداد لا تتجاوزه */
-export const MAX_TOKEN_DAYS = 365;
+export { MAX_TOKEN_DAYS };
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function hashToken(token: string): string {
   return createHash('sha256').update(`${token}:${APP_SECRET}`).digest('hex');
@@ -80,14 +81,14 @@ export async function createToken(ctx: AuthContext, input: CreateTokenInput): Pr
   assertInScope(ctx, { complexId: student.complexId, mosqueId: student.mosqueId });
   const raw = generateToken();
   // المدة: اختيار المستخدم وإلا الافتراضية من الإعدادات («صلاحية الرمز»)، وسقف 365 يوماً لا يُتجاوز
-  const days = Math.min(Math.max(input.expiresInDays ?? (await portalLimits()).tokenTtlDays, 1), MAX_TOKEN_DAYS);
+  const days = clampTokenTtlDays(input.expiresInDays, (await portalLimits()).tokenTtlDays);
   const token = await db.guardianToken.create({
     data: {
       tokenHash: hashToken(raw),
       studentId: student.id,
       label: input.label ?? null,
       createdBy: ctx.userId,
-      expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + days * DAY_MS),
     },
   });
   return {
@@ -96,35 +97,71 @@ export async function createToken(ctx: AuthContext, input: CreateTokenInput): Pr
   };
 }
 
-/** تدوير الرمز: إلغاء القديم وجلسته وإصدار بديل مرتبط بنفس الطالب */
+/**
+ * تدوير الرمز: إلغاء القديم وجلساته وإصدار البديل في معاملة واحدة.
+ * الحجز الشرطي (revokedAt = null) هو نقطة التسلسل: من يخسر السباق بين تدويرين متزامنين
+ * يرى count = 0 فيُرفض بدل أن ينشئ بديلاً ثانياً — لا يوجد أكثر من بديل نشط للرمز الواحد.
+ */
 export async function rotateToken(ctx: AuthContext, tokenId: string): Promise<{ token: string; view: TokenView }> {
-  const old = await db.guardianToken.findUnique({
-    where: { id: tokenId },
-    include: { student: { include: { mosque: true } } },
+  const defaultDays = (await portalLimits()).tokenTtlDays;
+  return db.$transaction(async (tx) => {
+    const old = await tx.guardianToken.findUnique({
+      where: { id: tokenId },
+      include: { student: { include: { mosque: true } } },
+    });
+    if (!old || old.revokedAt) throw notFound('الرمز غير موجود أو ملغى');
+    assertInScope(ctx, { complexId: old.student.complexId, mosqueId: old.student.mosqueId });
+    const now = new Date();
+    const claimed = await tx.guardianToken.updateMany({
+      where: { id: tokenId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    if (claimed.count === 0) throw notFound('الرمز غير موجود أو ملغى');
+    await tx.guardianSession.updateMany({
+      where: { tokenId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    const raw = generateToken();
+    const days = clampTokenTtlDays(null, defaultDays);
+    const created = await tx.guardianToken.create({
+      data: {
+        tokenHash: hashToken(raw),
+        studentId: old.studentId,
+        label: old.label,
+        createdBy: ctx.userId,
+        expiresAt: new Date(now.getTime() + days * DAY_MS),
+        rotatedFromId: tokenId,
+      },
+    });
+    return {
+      token: raw,
+      view: {
+        id: created.id, studentId: old.studentId, studentName: old.student.name, label: created.label,
+        createdAt: created.createdAt, revokedAt: null, expiresAt: created.expiresAt, lastUsedAt: null, activeSessions: 0,
+      },
+    };
   });
-  if (!old || old.revokedAt) throw notFound('الرمز غير موجود أو ملغى');
-  assertInScope(ctx, { complexId: old.student.complexId, mosqueId: old.student.mosqueId });
-  // الإلغاء أولاً: يضمن ألا يوجد أكثر من رمز نشط واحد حتى لو فشل خطوة لاحقة (قابل للاسترداد بإصدار رمز جديد)
-  await db.$transaction([
-    db.guardianToken.update({ where: { id: tokenId }, data: { revokedAt: new Date() } }),
-    db.guardianSession.updateMany({ where: { tokenId, revokedAt: null }, data: { revokedAt: new Date() } }),
-  ]);
-  const created = await createToken(ctx, { studentId: old.studentId, label: old.label, expiresInDays: null });
-  await db.guardianToken.update({ where: { id: created.view.id }, data: { rotatedFromId: tokenId } });
-  return created;
 }
 
 export async function revokeToken(ctx: AuthContext, tokenId: string) {
-  const token = await db.guardianToken.findUnique({
-    where: { id: tokenId },
-    include: { student: { include: { mosque: true } } },
+  return db.$transaction(async (tx) => {
+    const token = await tx.guardianToken.findUnique({
+      where: { id: tokenId },
+      include: { student: { include: { mosque: true } } },
+    });
+    if (!token || token.revokedAt) throw notFound('الرمز غير موجود أو ملغى مسبقاً');
+    assertInScope(ctx, { complexId: token.student.complexId, mosqueId: token.student.mosqueId });
+    const now = new Date();
+    // الإلغاء وجلساته في معاملة واحدة بشرط ذرّي: إلغاءان متزامنان لا يمران معاً
+    const claimed = await tx.guardianToken.updateMany({
+      where: { id: tokenId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    if (claimed.count === 0) throw notFound('الرمز غير موجود أو ملغى مسبقاً');
+    await tx.guardianSession.updateMany({
+      where: { tokenId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return { ok: true };
   });
-  if (!token || token.revokedAt) throw notFound('الرمز غير موجود أو ملغى مسبقاً');
-  assertInScope(ctx, { complexId: token.student.complexId, mosqueId: token.student.mosqueId });
-  // الإلغاء وجلساته في معاملة واحدة: لا حالة وسطية برمز ملغى وجلسة حية
-  await db.$transaction([
-    db.guardianToken.update({ where: { id: tokenId }, data: { revokedAt: new Date() } }),
-    db.guardianSession.updateMany({ where: { tokenId, revokedAt: null }, data: { revokedAt: new Date() } }),
-  ]);
-  return { ok: true };
 }

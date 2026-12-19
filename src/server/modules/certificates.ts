@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { badRequest, notFound } from '@/server/errors';
 import { AuthContext, assertInScope, scopeFilter } from '@/server/rbac';
 import { Prisma, CertificateKind, Grade } from '@prisma/client';
+import { CERTIFICATE_SERIAL_LOCK_ID, nextCertificateSerial } from '@/server/policies/serial';
 
 export interface CertificateListArgs {
   q?: string;
@@ -51,9 +52,6 @@ export async function listCertificates(ctx: AuthContext, args: CertificateListAr
   };
 }
 
-/** معرّف ثابت لقفل تسلسل الشهادات (يختلف عن أي قفل استشاري آخر في النظام) */
-const SERIAL_LOCK_ID = 7_265_641;
-
 /**
  * الرقم التسلسلي التالي داخل معاملة قيد القفل الاستشاري:
  * إصدارَان متزامنان كانا يحسبان count+1 نفسه فيتعارض أحدهما (P2002)، والحساب بالعدد
@@ -62,15 +60,13 @@ const SERIAL_LOCK_ID = 7_265_641;
 async function nextSerial(tx: Prisma.TransactionClient, year: number): Promise<string> {
   // القفل حتى نهاية المعاملة: الإصدارات المتزامنة تصطف ولا تقرأ رقماً قبل تثبيت سابقه
   // $executeRaw لا $queryRaw: القفل يعيد عمود void ولا يمكن فكّه في $queryRaw (P2010 كان يُفشل كل إصدار)
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SERIAL_LOCK_ID}::bigint)`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CERTIFICATE_SERIAL_LOCK_ID}::bigint)`;
   const prefix = `CT-${year}-`;
   const rows = await tx.$queryRaw<{ serial: string }[]>`
     SELECT "serial" FROM "Certificate"
     WHERE "serial" LIKE ${`${prefix}%`}
     ORDER BY length("serial") DESC, "serial" DESC LIMIT 1`;
-  const last = rows[0]?.serial ?? '';
-  const lastNum = last ? Number(last.slice(prefix.length)) : 0;
-  return `${prefix}${String((Number.isFinite(lastNum) ? lastNum : 0) + 1).padStart(5, '0')}`;
+  return nextCertificateSerial(year, rows[0]?.serial);
 }
 
 export async function issueCertificate(ctx: AuthContext, input: {
