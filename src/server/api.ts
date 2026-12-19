@@ -212,6 +212,31 @@ export async function readBodyLimited(req: NextRequest, maxBytes: number): Promi
   }
 }
 
+/** قراءة جسم الطلب كبايتات بحد أقصى فعلي (لـmultipart): يتجاوز غياب Content-Length ويستهلك الزائد لدعم keep-alive */
+export async function readBodyBytesLimited(req: NextRequest, maxBytes: number): Promise<Uint8Array> {
+  if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  let oversized = false;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > maxBytes) { oversized = true; continue; }
+      chunks.push(value);
+    }
+    if (oversized) throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'حجم البيانات المرسلة يتجاوز الحد المسموح');
+    const out = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.byteLength; }
+    return out;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** معامل تاريخ اختياري بصيغة YYYY-MM-DD مع تحقق حقيقي من صلاحيته (2026-13-45 مرفوض بـ400 لا 500) */
@@ -234,7 +259,7 @@ export function enumParam<T extends string>(url: URL, name: string, allowed: rea
 }
 
 export function getPagination(url: URL): { page: number; pageSize: number; skip: number; take: number } {
-  const page = Math.max(1, Number(url.searchParams.get('page') || 1) || 1);
+  const page = Math.min(10_000, Math.max(1, Number(url.searchParams.get('page') || 1) || 1));
   const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize') || 20) || 20));
   return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
 }

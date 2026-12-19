@@ -108,22 +108,28 @@ export async function updateHalaqah(ctx: AuthContext, id: string, input: Halaqah
   if (!current) throw notFound('الحلقة غير موجودة');
   const mosque = await resolveHalaqahInput(ctx, input);
   if (current.mosqueId !== mosque.id) throw badRequest('لا يمكن تغيير مسجد الحلقة؛ أنشئ حلقة جديدة في المسجد الآخر');
-  if (input.capacity !== undefined && input.capacity !== null) {
-    const count = await db.student.count({ where: { halaqahId: id, archivedAt: null } });
-    if (count > input.capacity) throw badRequest(`عدد الطلاب الحالي (${count}) يتجاوز السعة الجديدة`);
-  }
-  return db.halaqah.update({
-    where: { id },
-    data: {
-      name: input.name,
-      capacity: input.capacity,
-      teacherId: input.teacherId,
-      levelId: input.levelId,
-      schedule: (input.schedule ?? undefined) as never,
-      gender: input.gender,
-      color: input.color === undefined ? undefined : (input.color ?? null),
-      notes: input.notes,
-    },
+  // فحص السعة الجديدة + التحديث داخل معاملة تحت قفل الحلقة (يتسلسل مع التسجيل/النقل/الإنشاء المتزامن)
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('halaqah-capacity'), hashtext(${id}))`;
+    const fresh = await tx.halaqah.findUnique({ where: { id }, select: { archivedAt: true } });
+    if (!fresh) throw notFound('الحلقة غير موجودة');
+    if (input.capacity !== undefined && input.capacity !== null) {
+      const count = await tx.student.count({ where: { halaqahId: id, archivedAt: null } });
+      if (count > input.capacity) throw badRequest(`عدد الطلاب الحالي (${count}) يتجاوز السعة الجديدة`);
+    }
+    return tx.halaqah.update({
+      where: { id },
+      data: {
+        name: input.name,
+        capacity: input.capacity,
+        teacherId: input.teacherId,
+        levelId: input.levelId,
+        schedule: (input.schedule ?? undefined) as never,
+        gender: input.gender,
+        color: input.color === undefined ? undefined : (input.color ?? null),
+        notes: input.notes,
+      },
+    });
   });
 }
 
@@ -147,14 +153,17 @@ export async function enrollStudents(ctx: AuthContext, halaqahId: string, studen
   if (!halaqah || halaqah.archivedAt) throw notFound('الحلقة غير موجودة');
   assertInScope(ctx, { complexId: halaqah.mosque.complexId, mosqueId: halaqah.mosqueId });
   if (studentIds.length === 0) throw badRequest('لم يتم تحديد أي طالب');
-  const capacity = halaqah.capacity;
-  if (capacity) {
-    const current = await db.student.count({ where: { halaqahId, archivedAt: null } });
-    if (current + studentIds.length > capacity) {
-      throw badRequest(`سعة الحلقة ${capacity} والمسجَّلون حالياً ${current}؛ لا يمكن إضافة ${studentIds.length}`);
-    }
-  }
   return db.$transaction(async (tx) => {
+    // قفل سعة الحلقة: الفحص والإضافة ذرّيان أمام التسجيلات/النقل المتزامنة
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('halaqah-capacity'), hashtext(${halaqahId}))`;
+    const fresh = await tx.halaqah.findUnique({ where: { id: halaqahId }, select: { capacity: true, archivedAt: true } });
+    if (!fresh || fresh.archivedAt) throw notFound('الحلقة غير موجودة');
+    if (fresh.capacity) {
+      const current = await tx.student.count({ where: { halaqahId, archivedAt: null } });
+      if (current + studentIds.length > fresh.capacity) {
+        throw badRequest(`سعة الحلقة ${fresh.capacity} والمسجَّلون حالياً ${current}؛ لا يمكن إضافة ${studentIds.length}`);
+      }
+    }
     const students = await tx.student.findMany({ where: { id: { in: studentIds }, archivedAt: null } });
     if (students.length !== studentIds.length) throw badRequest('بعض الطلاب المحددين غير موجودين أو مؤرشفين');
     const results: { enrolled: string[]; rejected: { id: string; reason: string }[] } = { enrolled: [], rejected: [] };

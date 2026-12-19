@@ -61,8 +61,8 @@
 - **قاعدة البيانات**: PostgreSQL عبر Prisma بترحيلات SQL مراجَعة في `prisma/migrations/`.
 - **الواجهة**: Tailwind CSS 4 + shadcn/ui، RTL أصيل، خط [SA Hazm](public/fonts) للنصوص وأميري للعناوين، ونظام حركة موسّقي موحّد يسكن مع `prefers-reduced-motion`.
 - **الخادم** (`src/server/`): جلسات في قاعدة البيانات، scrypt لكلمات المرور، تحديد محاولات دائم في قاعدة البيانات، CSRF (Origin + `x-requested-with` + SameSite=Lax)، ترويسات أمان OWASP من `next.config.ts`، وتوثيق OpenAPI 3.1 كامل في `docs/openapi.yaml`.
-- **الجودة**: `bun test` (90 اختباراً — مصادقة، نطاقات، مسح أدوار 4×39 مسار، أمن تعودي، انحدارات التحقق الرسمي)، CI في GitHub Actions يشغّل البوابات كلها.
-- **التحقق الرسمي**: `bun run verify:tla` — 6 نماذج TLA-ts في `verification/` (رموز البوابة، الرواتب، حراسة المدراء، تسلسل الشهادات، الإعدادات، حاجز الدخول) مع تقرير في `docs/verification.md`.
+- **الجودة**: `bun test` (99 اختباراً — مصادقة، نطاقات، مسح أدوار 4×39 مسار، أمن تعودي، انحدارات التحقق الرسمي)، CI في GitHub Actions يشغّل البوابات كلها.
+- **التحقق الرسمي**: `bun run verify:tla` — 8 نماذج TLA-ts في `verification/` (رموز البوابة، الرواتب، حراسة المدراء، تسلسل الشهادات، الإعدادات، حاجز الدخول) مع تقرير في `docs/verification.md`.
 
 ## التشغيل محلياً
 
@@ -72,7 +72,7 @@ bun run db:up            # PostgreSQL محلي (embedded) على 5433
 bun run db:migrate       # تطبيق الترحيلات
 bun run bootstrap:admin  # أول مدير نظام: ADMIN_PASSWORD=... bun scripts/bootstrap-admin.ts --username admin
 bun run dev              # التطبيق على http://localhost:3000
-bun test                 # 90 اختباراً ضد الخادم الحي
+bun test                 # 99 اختباراً ضد الخادم الحي
 bun run verify:tla       # 6 نماذج تحقق رسمي TLA-ts
 ```
 

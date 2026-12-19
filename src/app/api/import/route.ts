@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { handle, json, assertMutationAllowed, parseJson, readBodyLimited, drainBody } from '@/server/api';
+import { handle, json, assertMutationAllowed, parseJson, readBodyLimited, readBodyBytesLimited, drainBody } from '@/server/api';
 import { ApiError } from '@/server/errors';
 import { requireAuth, requirePermission } from '@/server/rbac';
 import { previewImport, commitImport, getImportReport, IMPORT_ENTITIES, ImportEntity } from '@/server/modules/import';
@@ -36,7 +36,14 @@ export async function POST(req: NextRequest) {
     let csvText: string | undefined;
     let fileName: string | undefined;
     if (contentType.includes('multipart/form-data')) {
-      const form = await req.formData();
+      // قراءة متدفقة بحد بايتات فعلي قبل formData(): غياب Content-Length لا يسمح بجسم غير محدود
+      const bytes = await readBodyBytesLimited(req, MAX_IMPORT_BODY);
+      const parsed = new Request('http://import.local/', {
+        method: 'POST',
+        headers: { 'content-type': contentType },
+        body: new Blob([bytes as BlobPart], { type: contentType }),
+      });
+      const form = await parsed.formData();
       entity = form.get('entity') as ImportEntity | undefined;
       fileName = (form.get('fileName') as string) || undefined;
       const file = form.get('file');

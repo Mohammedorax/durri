@@ -21,11 +21,12 @@ const FEATURES = [
   { icon: HeartHandshake, label: 'متابعة أولياء الأمور', desc: 'بوابة آمنة برمز شخصي لكل أسرة' },
 ] as const;
 
-/** حسابات المعاينة وكلماتها الافتراضية الموقوتة حسب الدور — تُدار عبر scripts/reset-passwords.ts */
+/** حسابات المعاينة: لا تظهر إلا في وضع معاينة صريح (NEXT_PUBLIC_DEMO_MODE=1) وتطابق seed-demo */
+const SHOW_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === '1';
 const DEMO_ACCOUNTS = [
-  { username: 'demo_admin', password: 'Admin#12345', label: 'مدير عام' },
-  { username: 'demo_manager', password: 'Tahfiz#2026', label: 'مدير مجمع النور' },
-  { username: 'demo_teacher', password: 'Tahfiz#2026', label: 'معلم مسجد الرحمة' },
+  { username: 'demo_admin', password: 'Demo#12345', label: 'مدير عام' },
+  { username: 'demo_manager', password: 'Demo#12345', label: 'مدير مجمع النور' },
+  { username: 'demo_teacher', password: 'Demo#12345', label: 'معلم مسجد الرحمة' },
 ] as const;
 
 export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal: () => void }) {
@@ -153,7 +154,8 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
                 تسجيل الدخول
               </Button>
             </form>
-            {/* حسابات المعاينة: كلمات مرور افتراضية مؤقتة حسب الدور (scripts/reset-passwords.ts) — نقرة تعبئ النموذج */}
+            {/* حسابات المعاينة: تُخفى افتراضياً ولا تظهر إلا بعلم NEXT_PUBLIC_DEMO_MODE=1 صراحة */}
+            {SHOW_DEMO ? (
             <div aria-label="حسابات المعاينة" className="mt-4 rounded-xl border border-dashed border-brand/30 bg-brand-softer/40 p-3">
               <p className="text-xs font-semibold text-brand-strong mb-2">حسابات المعاينة — انقر حساباً لتعبئة النموذج</p>
               <div className="grid gap-1.5">
@@ -168,6 +170,7 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
               </div>
               <p className="text-[11px] text-foreground/80 mt-2">كلمات مؤقتة للتجربة فقط — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.</p>
             </div>
+            ) : null}
             <div className="mt-4 text-center text-sm">
               <button type="button" className="inline-block py-2.5 text-brand underline underline-offset-4" onClick={onPortal}>
                 هل أنت ولي أمر؟ ادخل من بوابة أولياء الأمور

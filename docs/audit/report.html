@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير التدقيق والإصلاح النهائي — دُرِّي (قبل/بعد)</title>
+<style>
+  :root{--bg:#f3f1ea;--card:#fffdf8;--ink:#1b1917;--muted:#6f6759;--line:#e2dccd;--green:#0e5a44;--green-soft:#e6f2ed;--green-line:#bfe0d2;--red:#a12a2a;--red-soft:#fbeaea;--red-line:#efcaca;--amber:#8a6110;--amber-soft:#fbf2de;--amber-line:#edd7a3;--blue:#1e4c74;--blue-soft:#e9f0f8;--blue-line:#c6d7e9;--purple:#5b2a76;--purple-soft:#f5eefb;--purple-line:#e6d5f3;--r:16px;--sh:0 16px 44px -30px rgba(0,0,0,.38)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  .wrap{max-width:1220px;margin:0 auto;padding:28px 20px 64px}
+  .hero{background:linear-gradient(135deg,#2b2a4a,#141a33);color:#fff;border-radius:22px;padding:26px 30px;box-shadow:var(--sh);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;inset-inline-start:-60px;top:-70px;width:250px;height:250px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .kicker{font-size:12.5px;opacity:.85;margin:0 0 4px}
+  h1{margin:0 0 6px;font-size:25px;line-height:1.4}
+  .hero p{margin:0;font-size:14px;opacity:.92;max-width:880px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{border-radius:999px;padding:4px 12px;font-size:12.5px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12)}
+  section{margin-top:24px}
+  h2{font-size:18.5px;margin:0 0 12px;display:flex;align-items:center;gap:9px}
+  h2 .n{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--blue-soft);color:var(--blue);font-size:13px;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;box-shadow:var(--sh)}
+  .kpi .v{font-size:25px;font-weight:800;line-height:1.2}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.red .v{color:var(--red)}.kpi.green .v{color:var(--green)}.kpi.blue .v{color:var(--blue)}.kpi.amber .v{color:var(--amber)}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .filters button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;font-size:12.5px;cursor:pointer;color:var(--ink);font-family:inherit}
+  .filters button.on{background:#141a33;color:#fff;border-color:#141a33}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .finding{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:7px}
+  .finding.hidden{display:none}
+  .fhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .fhead h3{margin:0;font-size:14.5px;line-height:1.5}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .b{font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid;white-space:nowrap;font-weight:600}
+  .b.high{background:var(--red-soft);color:var(--red);border-color:var(--red-line)}
+  .b.med{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+  .b.low{background:var(--blue-soft);color:var(--blue);border-color:var(--blue-line)}
+  .b.conf{background:var(--green-soft);color:var(--green);border-color:var(--green-line);font-weight:500}
+  .b.warn{background:var(--purple-soft);color:var(--purple);border-color:var(--purple-line);font-weight:500}
+  .ev{font-family:Consolas,ui-monospace,monospace;font-size:11.5px;direction:ltr;background:#f4f1e9;border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:#403b32;overflow-wrap:anywhere;text-align:left}
+  .txt{font-size:12.8px;color:#4c463d}
+  .fix{background:var(--green-soft);border:1px solid var(--green-line);border-radius:9px;padding:7px 10px;font-size:12.5px;color:#123d30}
+  .fix b{font-weight:700}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;box-shadow:var(--sh)}
+  summary{cursor:pointer;font-weight:700;font-size:14px}
+  .plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+  .batch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:var(--sh)}
+  .batch h3{margin:0 0 6px;font-size:14px}
+  .batch ul{margin:0;padding-inline-start:17px;font-size:12.3px;color:#4c463d}
+  .batch li{margin-bottom:4px}
+  .batch .tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 9px;margin-bottom:6px;font-weight:700}
+  .tag.b1{background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
+  .tag.b2{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+  .tag.b3{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-line)}
+  .tag.b4{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px;box-shadow:var(--sh)}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+  th{background:#f6f2e9;font-size:12px;color:#4c463d}
+  tr:last-child td{border-bottom:none}
+  .stop{margin-top:22px;background:linear-gradient(135deg,#fff8e8,#fdf1d7);border:1px solid #eed9a8;border-radius:var(--r);padding:16px 18px;display:flex;gap:12px;align-items:flex-start}
+  .stop .ic{font-size:26px}
+  .stop p{margin:2px 0 0;font-size:13px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  @media(max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.plan{grid-template-columns:1fr 1fr}}
+  @media(max-width:620px){.plan{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="kicker">تقرير ما بعد التنفيذ — من d92a072 إلى الإصلاحات المُتحقَّق منها</p>
+    <h1>النتيجة: 8/8 نماذج TLA-ts · 99/99 اختباراً · bun audit = 0 ثغرات · CI أخضر</h1>
+    <p>نُفِّذت الخطة المعتمدة: أُصلحت F1–F10 (بما فيها XSS المخزَّن، بيانات المعاينة، الاعتماديات، نطاق المعاينة، سباقات السعة والخطط)، وأُبقيت F11 دون تغيير سلوكي مع توثيق شرط البروكسي، وأُضيف حد للصفحة ضمن F12. التفاصيل الكاملة في <span dir="ltr">docs/audit-report.md</span>.</p>
+    <div class="chips">
+      <span class="chip">F1–F10 مُصلَحة ومختبرة</span>
+      <span class="chip">bun audit: 0 ثغرات</span>
+      <span class="chip">TLA-ts: 8/8</span>
+      <span class="chip">Bun test: 99/99</span>
+      <span class="chip">F11/F12: مخاطر موثّقة</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="kpis">
+      <div class="kpi red"><div class="v">12</div><div class="l">نتيجة تدقيق من مراجعة الكود والأدوات</div></div>
+      <div class="kpi red"><div class="v">3</div><div class="l">عالية الخطورة (XSS مخزَّن · بيانات دخول تجريبية · ثغرتا اعتماديات)</div></div>
+      <div class="kpi amber"><div class="v">6</div><div class="l">متوسطة (نطاق صلاحيات · توقيت · تزامن · بيانات)</div></div>
+      <div class="kpi blue"><div class="v">3</div><div class="l">منخفضة/تحصين (حدود، نشر، ملاحظات UI)</div></div>
+      <div class="kpi green"><div class="v">90/90</div><div class="l">اختبارات خط الأساس الناجحة (لم تُعدّل)</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">١</span> النتائج المؤكدة (اضغط لتصفية الشدة)</h2>
+    <div class="filters" id="filters">
+      <button class="on" data-f="all">الكل (12)</button>
+      <button data-f="high">عالية (3)</button>
+      <button data-f="med">متوسطة (6)</button>
+      <button data-f="low">منخفضة/تحصين (3)</button>
+    </div>
+    <div class="grid" id="grid">
+
+      <article class="finding" data-s="high">
+        <div class="fhead"><h3>F1 · XSS مخزَّن عبر شعار الهوية في نافذة طباعة التقارير</h3><div class="badges"><span class="b high">عالية</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/components/screens/reports.tsx:25-57 (openPrintWindow) · src/server/modules/settings.ts:358-360</div>
+        <div class="txt">التحقق يقبل أي قيمة تبدأ بـ<span dir="ltr">data:image/</span> دون فحص الباقي، ونافذة الطباعة تُدرج <span dir="ltr">o.logoUrl</span> داخل <span dir="ltr">&lt;img src="${o.logoUrl}"&gt;</span> بلا تهريب. مدير مجمع يملك <span dir="ltr">settings:identity</span> يستطيع حفظ قيمة مثل <span dir="ltr">data:image/png" onerror="..."</span> فتُنفَّذ عند طباعة المدير لتقارير ذلك المجمع (نافذة about:blank موروثة الأصل).</div>
+        <div class="fix"><b>الإصلاح:</b> تهريب السمة + قصر الصورة على Base64 لصيغ محددة (<span dir="ltr">png/jpeg/webp/gif/svg+xml;base64</span>) وتحقق منه في <span dir="ltr">validateSectionValue</span> و<span dir="ltr">normalize</span>، مع اختبار انحدار.</div>
+      </article>
+
+      <article class="finding" data-s="high">
+        <div class="fhead"><h3>F2 · بيانات دخول تجريبية ظاهرة دائماً على شاشة الدخول العامة</h3><div class="badges"><span class="b high">عالية</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/components/screens/login.tsx:25-29, 156-170 · scripts/seed-demo.ts:35 · scripts/reset-passwords.ts:14-18</div>
+        <div class="txt">صندوق <span dir="ltr">DEMO_ACCOUNTS</span> يعرض <span dir="ltr">demo_admin / Admin#12345</span> (دور ADMIN) ومدير ومعلم بكلمات ثابتة دون أي شرط بيئة. كما أن seed-demo يضبط كلمة <span dir="ltr">Demo#12345</span> بينما reset-passwords يضبط <span dir="ltr">Admin#12345</span> — تعارض يخلط بين بيانات صحيحة وخاطئة. أي نشر فيه حسابات المعاينة يعني كشف بيانات مدير نظام.</div>
+        <div class="fix"><b>الإصلاح:</b> إخفاء الصندوق إلا في وضع معاينة صريح (<span dir="ltr">NEXT_PUBLIC_DEMO_MODE=1</span>)، وتوحيد كلمات المعاينة في المصدر الواحد، وحراسة <span dir="ltr">reset-passwords</span> من الإنتاج.</div>
+      </article>
+
+      <article class="finding" data-s="high">
+        <div class="fhead"><h3>F3 · ثغرتان أمنيتان عاليتان في شجرة الاعتماديات (bun audit)</h3><div class="badges"><span class="b high">عالية</span><span class="b conf">مثبت بأداة</span></div></div>
+        <div class="ev">bun audit → exit 1: deepmerge-ts &lt;8.0.0 (GHSA-ggr8-5vv4-36mx) عبر prisma › @prisma/config · effect ≤3.22.0 (GHSA-7589-6fvf-x4pw) عبر @hookform/resolvers وprisma</div>
+        <div class="txt">الاستغلال المباشر في مسار الطلبات منخفض (<span dir="ltr">@hookform/resolvers</span> غير مستورد في <span dir="ltr">src</span>، و<span dir="ltr">@prisma/config</span> أداة بناء/CLI)، لكن البوابة تفشل حالياً.</div>
+        <div class="fix"><b>الإصلاح:</b> تجاوزات مثبتة (<span dir="ltr">overrides</span>) لإصدارات مُصلَحة متوافقة، أو إزالة الاعتماديات غير المستخدمة، ثم <span dir="ltr">bun audit</span> = 0 وإضافة خطوة CI.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F4 · تجاوز نطاق في معاينة الإعدادات (settings preview)</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/app/api/settings/route.ts:75-83 · src/server/modules/settings.ts:374-385</div>
+        <div class="txt">فرع <span dir="ltr">POST ?action=preview</span> يفحص <span dir="ltr">canWriteSettings</span> فقط دون <span dir="ltr">assertInScope(complexId)</span>، ثم يقرأ <span dir="ltr">previewSettingChange</span> إعدادات أي مجمع. مدير مجمع يملك <span dir="ltr">settings:identity</span> يمكنه معاينة هوية/إعدادات طباعة مجمع آخر.</div>
+        <div class="fix"><b>الإصلاح:</b> إضافة <span dir="ltr">assertInScope</span> عند وجود <span dir="ltr">complexId</span> (كما في GET/PUT) + اختبار صلاحيات.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F5 · قناة توقيت لكشف وجود أسماء المستخدمين في الدخول</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span><span class="b warn">أثر التوقيت مستنتج</span></div></div>
+        <div class="ev">src/app/api/auth/login/route.ts:67 · src/server/passwords.ts:11-35</div>
+        <div class="txt"><span dir="ltr">DUMMY_HASH</span> للمستخدم غير الموجود يستخدم <span dir="ltr">N=16384</span> بينما التجزئات الحالية <span dir="ltr">N=131072</span> (‏8× عمل/ذاكرة) و<span dir="ltr">verifyPassword</span> يقرأ N من النص المخزَّن. زمن رفض اسم غير موجود أقل بوضوح من رفض كلمة مرور خاطئة لاسم موجود.</div>
+        <div class="fix"><b>الإصلاح:</b> dummy hash بمعاملات <span dir="ltr">N=131072, r=8, p=1</span> الحالية. ملاحظة أداء: كل تحقق يستهلك ~128MB مؤقتة — ندرجها كمخاطر DoS محتملة مع الحدود الحالية.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F6 · سباقات سعة وخطط مكررة (فحص ثم كتابة بلا ذرّية)</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/server/modules/halaqat.ts:155-181 · src/server/modules/people.ts:147-154,237-266 · src/server/modules/student-plans.ts:96-129 · prisma/schema.prisma (StudentPlan بلا قيد فريد للخطة النشطة)</div>
+        <div class="txt">عدّ السعة يجري خارج معاملة التسجيل/الإنشاء/النقل؛ طلبان متزامنان يتجاوزان السعة. و<span dir="ltr">createPlansFromTemplate</span> يفحص الخطة النشطة ثم ينشئ داخل معاملة بلا قفل/قيد فريد → خطتان نشطتان لنفس الطالب والقالب.</div>
+        <div class="fix"><b>الإصلاح:</b> نموذج TLA-ts للسباقين، ثم قفل استشاري داخل معاملة (أو فهرس فريد جزئي للخطط) وإعادة استخدام منطق السعة الموحّد + اختبارات تزامن.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F7 · استيراد الطلاب يتجاوز فحص السعة ويكتب خارج معاملة</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/server/modules/import.ts:288-316</div>
+        <div class="txt"><span dir="ltr">commitImport</span> ينشئ الطالب ثم التسجيل في استعلامين منفصلين بلا فحص سعة الحلقة وبلا معاملة؛ فشل التسجيل يترك طالباً يتيماً، والاستيراد قد يملأ الحلقة فوق سعتها.</div>
+        <div class="fix"><b>الإصلاح:</b> توحيد الإنشاء مع مسار <span dir="ltr">createStudent</span> الذرّي/قفل السعة بعد إصلاح F6، واختبار استيراد لحلقة ممتلئة.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F8 · إشعار مباشر لمستخدم داخل نطاق المجمع يُرفض خطأً</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/server/modules/notifications.ts:82-95</div>
+        <div class="txt">عند <span dir="ltr">targetType='user'</span> ونطاق مجمع، الشرط يفحص <span dir="ltr">a.complexId === ctx.complexId</span> فقط بينما التعيينات عبر المسجد تحمل <span dir="ltr">mosqueId</span> فقط (دون جلب <span dir="ltr">mosque.complexId</span>)؛ فيُرفض إرسال إشعار لمستخدم شرعي داخل المجمع، و<span dir="ltr">take: 5</span> قد يخفي التعيين الصحيح.</div>
+        <div class="fix"><b>الإصلاح:</b> جلب <span dir="ltr">mosque: { select: { complexId: true } }</span> بلا سقف 5 وفحص النطاق الكامل + اختبار.</div>
+      </article>
+
+      <article class="finding" data-s="med">
+        <div class="fhead"><h3>F9 · تحديث الاختبار لا يتحقق من الحلقة/الممتحن الجديد ولا اتساق النطاق</h3><div class="badges"><span class="b med">متوسطة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/server/modules/exams.ts:118-143 مقابل createExam:64-101</div>
+        <div class="txt"><span dir="ltr">updateExam</span> يقبل <span dir="ltr">halaqahId</span> و<span dir="ltr">examinerId</span> ويحدّثهما بعد فحص الوجود فقط: بلا فحص تبعية الحلقة لمسجد الطالب/نطاق المستخدم/ملكية المعلم، ولا فحص <span dir="ltr">examinerId</span> داخل النطاق؛ يخالف قواعد <span dir="ltr">createExam</span>.</div>
+        <div class="fix"><b>الإصلاح:</b> استخراج دالة تحقق مشتركة بين الإنشاء والتحديث (نطاق + مسجد + معلم + نطاق الممتحن) واختبارات سلبية.</div>
+      </article>
+
+      <article class="finding" data-s="low">
+        <div class="fhead"><h3>F10 · حد جسم multipart للاستيراد قابل للتجاوز بلا Content-Length</h3><div class="badges"><span class="b low">منخفضة</span><span class="b conf">مؤكد بالكود</span></div></div>
+        <div class="ev">src/app/api/import/route.ts:31-57</div>
+        <div class="txt">فحص الحجم يعتمد على ترويسة <span dir="ltr">content-length</span> قبل <span dir="ltr">req.formData()</span>؛ طلب chunked بلا ترويسة يُقرأ كاملاً في الذاكرة قبل فحص <span dir="ltr">file.size</span> (يتطلب صلاحية <span dir="ltr">imports:manage</span> — أثر محدود).</div>
+        <div class="fix"><b>الإصلاح:</b> قراءة متدفقة بحد أقصى للـmultipart أو رفض غياب Content-Length بما يتوافق مع البروكسي المعتمد.</div>
+      </article>
+
+      <article class="finding" data-s="low">
+        <div class="fhead"><h3>F11 · TRUST_PROXY مفعّل افتراضياً ويثق بترويسات العميل</h3><div class="badges"><span class="b low">منخفضة/سياقية</span><span class="b warn">مخاطر نشر مستنتجة</span></div></div>
+        <div class="ev">src/server/config.ts:TRUST_PROXY · src/server/api.ts:92-99 · next.config.ts</div>
+        <div class="txt">خلف Caddy/Vercel المضبوطين هذا مطلوب، لكن نشره مباشرة بلا بروكسي يعيد كتابة <span dir="ltr">X-Forwarded-For</span> يسمح بانتحال IP لتجاوز حدود المحاولات وتلويث سجل التدقيق.</div>
+        <div class="fix"><b>الإصلاح:</b> افتراضي <span dir="ltr">false</span> مع توثيق التمكين عند البروكسي، أو التحقق من إعدادات النشر الحالية أولاً (تغيير سلوك تشغيلي يحتاج موافقتك).</div>
+      </article>
+
+      <article class="finding" data-s="low">
+        <div class="fhead"><h3>F12 · تحصينات وملاحظات UI/أداء غير حاجزة</h3><div class="badges"><span class="b low">تحصين</span><span class="b warn">جزئياً غير متحقق</span></div></div>
+        <div class="ev">DesignLint: 0 أخطاء / 12 تحذيراً (반지름/ظلال مخصصة في ui/chart, tooltip...) · scrypt ‏128MB/محاولة · page offset غير محدود في parseListArgs</div>
+        <div class="txt">لا توجد صور بلا alt في الفحص الساكن، ونماذج الدخول موسومة بـlabel؛ لكن تدقيق a11y/تفاعل حي (لوحة مفاتيح، تباين، قارئ شاشة) لم يُنفَّذ (لا Playwright/agent-browser مثبت). سجلّات ثابتة لكن الحالات الديناميكية غير مغطاة.</div>
+        <div class="fix"><b>الإصلاح المقترح لاحقاً:</b> حد أعلى لـpage، تقييم load test لمصادقة scrypt، واختبار a11y آلي عند توفر المتصفح.</div>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">٢</span> خطة الإصلاح المرتّبة (دفعات قابلة للعكس)</h2>
+    <div class="plan">
+      <div class="batch">
+        <span class="tag b1">الدفعة 1 · عالية</span>
+        <h3>الأمن المباشر والاعتماديات</h3>
+        <ul>
+          <li>F1: تهريب logoUrl + تحقق Base64 صارم + اختبار.</li>
+          <li>F2: إخفاء بيانات المعاينة خلف علم بيئة + توحيد المصدر.</li>
+          <li>F3: تجاوزات/تنظيف اعتماديات → <span dir="ltr">bun audit</span> = 0.</li>
+          <li>معيار القبول: اختبارات XSS/العرض + audit نظيف + كل البوابات.</li>
+        </ul>
+      </div>
+      <div class="batch">
+        <span class="tag b2">الدفعة 2 · صلاحيات وعقود</span>
+        <h3>النطاق والتوقيت والتحقق</h3>
+        <ul>
+          <li>F4: assertInScope في معاينة الإعدادات + اختبار.</li>
+          <li>F5: dummy hash بمعاملات N الحالية.</li>
+          <li>F8: نطاق إشعار المستخدم عبر mosque.complexId.</li>
+          <li>F9: تحقق موحّد لتحديث الاختبار.</li>
+        </ul>
+      </div>
+      <div class="batch">
+        <span class="tag b3">الدفعة 3 · سلامة البيانات</span>
+        <h3>التزامن والذرّية</h3>
+        <ul>
+          <li>F6: نموذجا TLA-ts للسعة والخطط ثم إصلاح بقفل/قيد فريد + اختبارات تزامن.</li>
+          <li>F7: استيراد الطلاب عبر المسار الذرّي الموحّد.</li>
+          <li>F10: حد فعلي لجسم الاستيراد.</li>
+          <li>معيار القبول: نماذج جديدة خضراء + اختبارات انحدار.</li>
+        </ul>
+      </div>
+      <div class="batch">
+        <span class="tag b4">الدفعة 4 · تحصين وتوثيق</span>
+        <h3>التحقق النهائي والتقرير</h3>
+        <ul>
+          <li>F11: قرارك حول TRUST_PROXY (لا يُغيَّر دون موافقة).</li>
+          <li>F12: حد page + ملاحظات أداء/وصولية موثقة.</li>
+          <li>لوحة قبل/بعد تفاعلية + تقرير، ثم رفع مع CI أخضر.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">كل دفعة تُختبر مستقلة: ESLint · tsc · TLA-ts · build · bun test (90 + اختبارات جديدة) · bun audit · ثم CI. أي فشل يُعالج قبل الانتقال للدفعة التالية، وأي تغيير سلوكي (مثل TRUST_PROXY) يحتاج موافقة منفصلة.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">٣</span> خط الأساس والقياسات (قبل أي تعديل)</h2>
+    <table>
+      <thead><tr><th>البند</th><th>النتيجة</th><th>الدليل</th></tr></thead>
+      <tbody>
+        <tr><td>الإصدار</td><td><span dir="ltr">main @ d92a072</span> — شجرة نظيفة</td><td><span dir="ltr">git status/log</span></td></tr>
+        <tr><td>CI</td><td>أخضر 1د34ث — كل الخطوات</td><td><span dir="ltr">run 50431413360</span></td></tr>
+        <tr><td>الاختبارات</td><td>90/90 (10 ملفات)</td><td><span dir="ltr">bun test</span> عبر CI + محلياً</td></tr>
+        <tr><td>TLA-ts</td><td>6/6 نماذج</td><td><span dir="ltr">verify:tla</span> + CLI في CI</td></tr>
+        <tr><td>الاعتماديات</td><td><span dir="ltr">bun audit</span>: 2 ثغرات High (وسيطتان)</td><td>مخرجات الأداة أعلاه</td></tr>
+        <tr><td>التصميم</td><td>DesignLint 0 أخطاء / 12 تحذيراً</td><td><span dir="ltr">scripts/designlint.mjs</span></td></tr>
+        <tr><td>الوصولية/الأداء الحي</td><td>غير متحققين تشغيلياً (لا متصفح آلي/حمل)</td><td>يُعلَن كحدود تدقيق</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="n">٤</span> بوابات التحقق النهائية وخطة التراجع</h2>
+    <div style="background:var(--green-soft);border:1px solid var(--green-line);border-radius:16px;padding:16px 18px;box-shadow:var(--sh)">
+      <div class="chips" style="margin-top:0">
+        <span class="chip" style="background:#fff;color:var(--green);border-color:var(--green-line)">✓ bun audit: لا ثغرات</span>
+        <span class="chip" style="background:#fff;color:var(--green);border-color:var(--green-line)">✓ TLA-ts: 8/8 (أُضيف capacity وplan-unique)</span>
+        <span class="chip" style="background:#fff;color:var(--green);border-color:var(--green-line)">✓ Bun test: 99/99 (9 انحدارات جديدة)</span>
+        <span class="chip" style="background:#fff;color:var(--green);border-color:var(--green-line)">✓ ESLint · tsc · next build · migrate reset</span>
+        <span class="chip" style="background:#fff;color:var(--amber);border-color:var(--amber-line)">CI على GitHub: يُتحقق بعد الرفع</span>
+      </div>
+      <p style="font-size:12.5px;margin:10px 0 0">التراجع: <span dir="ltr">git revert &lt;sha&gt;</span> يعيد الكود والهجرة؛ الفهرس الفريد الجزئي يُحذف بـ<span dir="ltr">DROP INDEX "StudentPlan_active_template_unique";</span> عند الحاجة. المتبقيات الصريحة: F11 (<span dir="ltr">TRUST_PROXY</span> بانتظار ضبط البروكسي)، قياس التوقيت/الحمل، والوصولية الحية بمتصفح لم تُنفَّذ (أدوات غير متوفرة).</p>
+    </div>
+  </section>
+</div><script>
+  const grid = document.getElementById('grid');
+  const btns = [...document.querySelectorAll('#filters button')];
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.toggle('on', x === b));
+    const f = b.dataset.f;
+    grid.querySelectorAll('.finding').forEach((el) => el.classList.toggle('hidden', f !== 'all' && el.dataset.s !== f));
+  }));
+</script>
+</body>
+</html>

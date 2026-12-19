@@ -92,26 +92,28 @@ export async function createPlansFromTemplate(ctx: AuthContext, input: CreatePla
     throw badRequest('حدد طالباً أو حلقة لصدور الخطة');
   }
 
-  // منع الازدواج: طالب له خطة نشطة من القالب نفسه يُتخطى ولا يتلف ما قبله
-  const existing = await db.studentPlan.findMany({
-    where: { templateId: template.id, status: 'ACTIVE', studentId: { in: students.map((s) => s.id) } },
-    select: { studentId: true },
-  });
-  const existingIds = new Set(existing.map((e) => e.studentId));
-  const targets = students.filter((s) => !existingIds.has(s.id));
-  if (!targets.length) return { createdCount: 0, skippedCount: students.length, planIds: [] as string[] };
+  // منع الازدواج ذرّياً تحت قفل لكل قالب: الفحص والإنشاء في معاملة واحدة + فهرس فريد جزئي للخطط النشطة
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('student-plan-create'), hashtext(${input.templateId}))`;
+    const existing = await tx.studentPlan.findMany({
+      where: { templateId: template.id, status: 'ACTIVE', studentId: { in: students.map((s) => s.id) } },
+      select: { studentId: true },
+    });
+    const existingIds = new Set(existing.map((e) => e.studentId));
+    const targets = students.filter((s) => !existingIds.has(s.id));
+    if (!targets.length) return { createdCount: 0, skippedCount: students.length, planIds: [] as string[] };
 
-  const rowsData = template.rows.map((r) => ({
-    orderIndex: r.orderIndex, title: r.title, kind: r.kind,
-    target: r.target, frequency: r.frequency, required: r.required,
-  }));
-  const columnsData = template.columns.map((c) => ({
-    orderIndex: c.orderIndex, label: c.label, type: c.type, required: c.required,
-  }));
+    const rowsData = template.rows.map((r) => ({
+      orderIndex: r.orderIndex, title: r.title, kind: r.kind,
+      target: r.target, frequency: r.frequency, required: r.required,
+    }));
+    const columnsData = template.columns.map((c) => ({
+      orderIndex: c.orderIndex, label: c.label, type: c.type, required: c.required,
+    }));
 
-  const created = await db.$transaction(
-    targets.map((s) =>
-      db.studentPlan.create({
+    const planIds: string[] = [];
+    for (const s of targets) {
+      const plan = await tx.studentPlan.create({
         data: {
           studentId: s.id,
           templateId: template.id,
@@ -123,10 +125,11 @@ export async function createPlansFromTemplate(ctx: AuthContext, input: CreatePla
           columns: { create: columnsData },
         },
         select: { id: true },
-      }),
-    ),
-  );
-  return { createdCount: created.length, skippedCount: students.length - targets.length, planIds: created.map((c) => c.id) };
+      });
+      planIds.push(plan.id);
+    }
+    return { createdCount: planIds.length, skippedCount: students.length - targets.length, planIds };
+  });
 }
 
 export async function getPlan(ctx: AuthContext, id: string) {

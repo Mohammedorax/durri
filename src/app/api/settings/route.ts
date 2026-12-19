@@ -65,6 +65,8 @@ export async function POST(req: NextRequest) {
     const action = url.searchParams.get('action');
     if (action === 'preview') {
       const input = await parseJson(req, previewSchema);
+      // نطاق المجمع يُفرض قبل قراءة أي إعداد: مدير المجمع لا يعاين إعدادات مجمع آخر
+      if (input.complexId) assertInScope(ctx, { complexId: input.complexId });
       if (!canWriteSettings(ctx, input.section, input.complexId ?? null)) {
         return json({ error: { code: 'FORBIDDEN', message: 'لا تملك صلاحية تعديل هذه الإعدادات' } }, { status: 403 });
       }

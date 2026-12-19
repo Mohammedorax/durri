@@ -4,7 +4,7 @@ import { badRequest, notFound } from '@/server/errors';
 import { AuthContext, assertInScope } from '@/server/rbac';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_FIELDS } from '@/server/modules/custom-fields';
-import { clampIntSetting, mergeKeyList, pickExportKeys } from '@/server/policies/settings';
+import { clampIntSetting, isSafeLogoDataUrl, mergeKeyList, pickExportKeys } from '@/server/policies/settings';
 
 export interface SectionDefinition {
   key: string;
@@ -197,7 +197,7 @@ export async function resolvedPrintIdentity(
   const accent = String(section.accent || identity.printAccent || '');
   return {
     orgName: String(general.organizationName ?? 'مركز تحفيظ القرآن'),
-    logoUrl: logoUrl.startsWith('data:image/') ? logoUrl : '',
+    logoUrl: isSafeLogoDataUrl(logoUrl) ? logoUrl : '',
     fontKey,
     font: PRINT_FONT_STACKS[fontKey] ?? PRINT_FONT_STACKS.hazm,
     accent,
@@ -349,8 +349,8 @@ function validateSectionValue(section: SectionDefinition, value: unknown): Recor
       if (rule?.oneOf && !rule.oneOf.includes(s)) throw badRequest(`القيمة «${k}» غير معتمدة`);
       // الشعار رابط بيانات مضمّن يبلغ حجمه مئات KB — حد خاص به، وبقية النصوص 500 حرفاً
       if (k === 'logoUrl') {
-        if (s && !s.startsWith('data:image/')) throw badRequest('الشعار يجب أن يكون صورة مضمّنة (data:image/...)');
-        clean[k] = s.slice(0, 400_000);
+        if (s && !isSafeLogoDataUrl(s)) throw badRequest('الشعار يجب أن يكون صورة Base64 مضمّنة آمنة (data:image/...;base64,...)');
+        clean[k] = s;
       } else if (k === 'accent' || k === 'printAccent') {
         // لون الطباعة: فارغ (تبع العام) أو ست عشريات #RRGGBB فقط
         if (s && !/^#[0-9a-fA-F]{6}$/.test(s)) throw badRequest(`القيمة «${k}» يجب أن تكون لوناً بصيغة #RRGGBB أو فارغة لاتباع العام`);

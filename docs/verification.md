@@ -17,6 +17,8 @@
 | `rate-limit.tla.ts` | `rate-limit.ts` · `api/auth/login/route.ts` · `api/portal/route.ts` | قناة واحدة، سقف 5، طلبان A/B | `verificationsWithinLimit` | مخالفة | ناجح — 117 حالة، 42 مميزة، عمق 14 |
 | `serial.tla.ts` | `modules/certificates.ts` · `policies/serial.ts` | سنة 2026، مُصدِران، 3 إصدارات، إلغاء | `serialsUnique` · `issuedWithinBound` · `cancelKeepsHistory` | ناجح (سليم بالقفل) | ناجح — 32 حالة، 22 مميزة، عمق 8 |
 | `settings.tla.ts` | `modules/settings.ts` · `policies/settings.ts` | قسم/مجمعان، مفاتيح مسموحة، قيم حدّية | `overrideThemeValid` · `effectiveThemeIsAllowed` · `exportNeverEmpty` · `exportOnlyAllowed` · `ttlInBounds` | ناجح | ناجح — 1921 حالة، 96 مميزة، عمق 6 |
+| `capacity.tla.ts` | `modules/halaqat.ts` · `modules/people.ts` | حلقة بسعة 2، طالبان A/B | `withinCapacity` | مخالفة سباق (مؤكدة بالكود) | ناجح — قفل داخل المعاملة |
+| `plan-unique.tla.ts` | `modules/student-plans.ts` + فهرس فريد جزئي | زوج (طالب، قالب) واحد، طلبان A/B | `atMostOneActivePlan` | مخالفة سباق (مؤكدة بالكود) | ناجح — قفل + فهرس فريد |
 
 > «النجاح» يعني عدم وجود مخالفة ضمن الحالات والحدود المذكورة؛ النماذج لا تغطي كل سلوك التطبيق ولا تغني عن الاختبارات.
 
@@ -68,11 +70,11 @@
 
 ## التحقق النهائي
 
-- `bun run verify:tla`: **6/6 نماذج ناجحة** (الإحصاءات أعلاه).
+- `bun run verify:tla`: **8/8 نماذج ناجحة** (الإحصاءات أعلاه).
 - `eslint .`: بلا أخطاء.
 - `tsc --noEmit`: بلا أخطاء.
 - `next build`: ناجح.
-- `bun test`: **90/90 اختباراً ناجحاً** (86 سابقة + 4 انحدارات جديدة) على قاعدة بيانات نظيفة بعد `prisma migrate deploy` + `bootstrap-admin` + `seed-demo`، وخادم الإنتاج المبني.
-- CI على GitHub: نجح التشغيل [50431211061](https://github.com/Mohammedorax/durri/actions/runs/50431211061) (1د34ث) — كل الخطوات خضراء بما فيها `bunx tla "verification/*.tla.ts" -noTE` و`bun test` (90 اختباراً).
+- `bun test`: **99/99 اختباراً ناجحاً** (90 سابقة + 9 انحدارات جديدة) على قاعدة بيانات نظيفة بعد `prisma migrate deploy` + `bootstrap-admin` + `seed-demo`، وخادم الإنتاج المبني.
+- CI على GitHub: نجح التشغيل [50431211061](https://github.com/Mohammedorax/durri/actions/runs/50431211061) (1د34ث) — كل الخطوات خضراء بما فيها `bunx tla "verification/*.tla.ts" -noTE` و`bun test` (99 اختباراً).
 
 التقرير المرئي: [`docs/verification/report.html`](verification/report.html).

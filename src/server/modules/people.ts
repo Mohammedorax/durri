@@ -147,10 +147,6 @@ export async function createStudent(ctx: AuthContext, input: StudentInput) {
   if (input.halaqahId) {
     const h = await db.halaqah.findUnique({ where: { id: input.halaqahId } });
     if (!h || h.archivedAt || h.mosqueId !== mosque.id) throw badRequest('الحلقة المحددة غير موجودة في هذا المسجد');
-    if (h.capacity) {
-      const count = await db.student.count({ where: { halaqahId: h.id, archivedAt: null } });
-      if (count >= h.capacity) throw badRequest(`الحلقة ممتلئة (السعة ${h.capacity})`);
-    }
   }
   if (input.levelId) {
     const level = await db.level.findUnique({ where: { id: input.levelId } });
@@ -162,6 +158,16 @@ export async function createStudent(ctx: AuthContext, input: StudentInput) {
   if (birthDate && Number.isNaN(birthDate.getTime())) throw badRequest('تاريخ الميلاد غير صالح');
 
   const created = await db.$transaction(async (tx) => {
+    // فحص السعة داخل المعاملة تحت قفل الحلقة: تسجيلان متزامنان لا يتجاوزان السعة
+    if (input.halaqahId) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('halaqah-capacity'), hashtext(${input.halaqahId}))`;
+      const h = await tx.halaqah.findUnique({ where: { id: input.halaqahId }, select: { capacity: true, archivedAt: true, mosqueId: true } });
+      if (!h || h.archivedAt || h.mosqueId !== mosque.id) throw badRequest('الحلقة المحددة غير موجودة في هذا المسجد');
+      if (h.capacity) {
+        const count = await tx.student.count({ where: { halaqahId: input.halaqahId, archivedAt: null } });
+        if (count >= h.capacity) throw badRequest(`الحلقة ممتلئة (السعة ${h.capacity})`);
+      }
+    }
     let userId: string | null = null;
     if (input.account) {
       const username = input.account.username.trim().toLowerCase();
@@ -245,12 +251,18 @@ export async function transferStudent(ctx: AuthContext, id: string, input: { mos
   if (newHalaqahId) {
     const h = await db.halaqah.findUnique({ where: { id: newHalaqahId } });
     if (!h || h.archivedAt || h.mosqueId !== newMosqueId) throw badRequest('الحلقة المحددة غير موجودة في المسجد الجديد');
-    if (h.capacity) {
-      const count = await db.student.count({ where: { halaqahId: h.id, archivedAt: null, id: { not: id } } });
-      if (count >= h.capacity) throw badRequest(`الحلقة ممتلئة (السعة ${h.capacity})`);
-    }
   }
   return db.$transaction(async (tx) => {
+    // سعة الحلقة الهدف تُفحص داخل المعاملة تحت قفلها (لا تتجاوزها تحويلات متزامنة)
+    if (newHalaqahId) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('halaqah-capacity'), hashtext(${newHalaqahId}))`;
+      const h = await tx.halaqah.findUnique({ where: { id: newHalaqahId }, select: { capacity: true, archivedAt: true, mosqueId: true } });
+      if (!h || h.archivedAt || h.mosqueId !== newMosqueId) throw badRequest('الحلقة المحددة غير موجودة في المسجد الجديد');
+      if (h.capacity) {
+        const count = await tx.student.count({ where: { halaqahId: newHalaqahId, archivedAt: null, id: { not: id } } });
+        if (count >= h.capacity) throw badRequest(`الحلقة ممتلئة (السعة ${h.capacity})`);
+      }
+    }
     if (current.halaqahId && (newMosqueId !== current.mosqueId || newHalaqahId !== current.halaqahId)) {
       await tx.enrollment.updateMany({ where: { studentId: id, halaqahId: current.halaqahId, leftAt: null }, data: { leftAt: new Date() } });
     }

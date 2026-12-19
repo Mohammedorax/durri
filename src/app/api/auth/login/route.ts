@@ -65,8 +65,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // تجزئة وهمية عند عدم وجود المستخدم: توحيد زمن الاستجابة حتى لا يكشف التوقيت وجود الاسم
-    const DUMMY_HASH = 's2$16384$8$1$27a7bf244e934a07ca9ff0ecd7604d4c$308f7c29271a39962a796815a271e4937967e6e137419f002b386716653666c88831fb8ff1bf21c2058406fdaf4982fa1991558b53b681fa86e683d511dcd6a1';
+    // تجزئة وهمية بمعاملات N الحالية (131072) كي يتساوى زمن رفض الاسم غير الموجود مع كلمة المرور الخاطئة
+    const DUMMY_HASH = 's2$131072$8$1$dd18e9693a93d8e7a5616c2b46d1aff3$a49d8a0078bb57b1c91abb7d64d8487372633451e76484b5ce755a54f8991f4a9fcb7f2fa750b00215c432cf6aa88559f296756353d4ba84bf2a9a3786d584bc';
     const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
     // صفوف الحجز سُجّلت أصلاً كإخفاقات محسوبة؛ نثبّت سبب الفشل فقط
     const recordFailure = (detail: string) => finalizeFailedAttempts(attemptIds, detail);

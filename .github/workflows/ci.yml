@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile   # postinstall يولّد عميل Prisma تلقائيًا
+      - run: bun audit                        # بوابة أمن الاعتماديات (0 ثغرات)
       - run: bunx prisma migrate deploy
       - run: bunx eslint .
       - run: bunx tsc --noEmit

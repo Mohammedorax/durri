@@ -15,7 +15,8 @@ export interface ListArgs {
 }
 
 export function parseListArgs(url: URL, allowedSorts: string[]): ListArgs {
-  const page = Math.max(1, Number(url.searchParams.get('page') || 1) || 1);
+  // سقف الصفحة: يمنع offset ضخماً يستهلك قاعدة البيانات (الحد الأعلى 10,000 صفحة)
+  const page = Math.min(10_000, Math.max(1, Number(url.searchParams.get('page') || 1) || 1));
   const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize') || 20) || 20));
   const sort = url.searchParams.get('sort') || undefined;
   if (sort && !allowedSorts.includes(sort)) throw badRequest('حقل الترتيب غير مسموح');

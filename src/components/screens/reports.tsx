@@ -26,7 +26,7 @@ interface PrintOptions {
 /** مستند طباعة A4 بترويسة الهوية الرسمية: الشعار + نصوص الرأس من الإعدادات + الجدول + التذييل.
     نافذة الطباعة مستقلة بلا رموز المشروع، فننسخ قيم ورق التقارير من :root وقت الإنشاء */
 function openPrintWindow(o: PrintOptions) {
-  const esc = (v: string | number) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (v: string | number) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const tok = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const paperVars = `:root{--paper-ink:${tok('--paper-ink')};--paper-muted:${tok('--paper-muted')};--paper-line:${tok('--paper-line')};--paper-head:${tok('--paper-head')};--paper-zebra:${tok('--paper-zebra')};--paper-accent:${tok('--brand-strong')}}`;
   const accent = o.accent ?? 'var(--paper-accent)';
@@ -46,7 +46,7 @@ tr:nth-child(even) td{background:var(--paper-zebra)}
 @media print{body{margin:8mm}@page{size:A4;margin:8mm}}
 </style></head><body>
 <div class="hd">
-  ${o.logoUrl ? `<img src="${o.logoUrl}" alt="">` : ''}
+  ${o.logoUrl ? `<img src="${esc(o.logoUrl)}" alt="">` : ''}
   <h1>${esc(o.headerText)}</h1>
   <p>${esc(o.subHeaderText)}</p>
   <p class="title">${esc(o.title)}${o.period ? ` — ${esc(o.period)}` : ''}</p>

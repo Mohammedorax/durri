@@ -122,9 +122,23 @@ export async function updateExam(ctx: AuthContext, id: string, input: {
 }) {
   const exam = await getExamOrThrow(ctx, id);
   await assertExamManageAllowed(ctx, exam);
-  if (input.halaqahId) {
-    const h = await db.halaqah.findUnique({ where: { id: input.halaqahId }, select: { id: true } });
-    if (!h) throw badRequest('الحلقة المحددة غير موجودة');
+  if (input.halaqahId !== undefined) {
+    if (input.halaqahId === null) {
+      // اختبار بلا حلقة يتيم لا يظهر في قوائم المعلم/الحلقة — يُمنع كما في الإنشاء
+      if (ctx.role === 'TEACHER') throw forbidden('يمكنك تعديل اختبارات طلاب حلقتك الحالية فقط');
+    } else {
+      const h = await db.halaqah.findUnique({ where: { id: input.halaqahId }, select: { id: true, archivedAt: true, mosqueId: true, teacherId: true } });
+      if (!h || h.archivedAt) throw badRequest('الحلقة المحددة غير موجودة');
+      // الحلقة الجديدة تتبع مسجد الاختبار (نطاق الطالب) — لا نقل لاختبار لحلقة مسجد آخر
+      if (exam.mosqueId && h.mosqueId !== exam.mosqueId) throw badRequest('الحلقة المحددة لا تتبع مسجد الطالب');
+      if (ctx.role === 'TEACHER' && h.teacherId !== ctx.teacherId) {
+        throw badRequest('يمكنك تسجيل اختبارات طلاب حلقتك الحالية فقط');
+      }
+    }
+  }
+  if (input.examinerId) {
+    const t = await db.teacher.findUnique({ where: { id: input.examinerId }, select: { id: true, archivedAt: true } });
+    if (!t || t.archivedAt) throw badRequest('المعلم الممتحن غير موجود');
   }
   return db.exam.update({
     where: { id },

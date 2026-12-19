@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { handle, json } from '@/server/api';
 import { requireAuth, ALL_PERMISSIONS } from '@/server/rbac';
 import { effectiveSettings } from '@/server/modules/settings';
+import { isSafeLogoDataUrl } from '@/server/policies/settings';
 
 export async function GET(req: NextRequest) {
   return handle(async () => {
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
       scope: { scopeType: ctx.scopeType, complexId: ctx.complexId, mosqueId: ctx.mosqueId },
       identity: {
         theme: String(identity.theme ?? 'emerald'),
-        logoUrl: String(identity.logoUrl ?? '').startsWith('data:image/') ? String(identity.logoUrl) : '',
+        logoUrl: isSafeLogoDataUrl(String(identity.logoUrl ?? '')) ? String(identity.logoUrl ?? '') : '',
         organizationName: String(general.organizationName ?? ''),
       },
     });

@@ -17,3 +17,8 @@ export function clampIntSetting(raw: unknown, fallback: number, min: number, max
   const n = Number(raw);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
 }
+
+/** شعار مضمَّن آمن فقط: Base64 لصيغة صورة معتمدة — يمنع أي اقتباس/وسم/حقن في واجهات الطباعة */
+export function isSafeLogoDataUrl(value: string): boolean {
+  return /^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/.test(value) && value.length <= 400_000;
+}

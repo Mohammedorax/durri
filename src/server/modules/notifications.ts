@@ -53,12 +53,16 @@ export async function sendNotification(ctx: AuthContext, input: SendInput) {
   if (input.targetType === 'user') {
     const u = await db.user.findUnique({
       where: { id: input.targetUserId! },
-      select: { id: true, isActive: true, archivedAt: true, assignments: { where: { isActive: true }, select: { complexId: true, mosqueId: true }, take: 5 } },
+      select: { id: true, isActive: true, archivedAt: true, assignments: { where: { isActive: true }, select: { complexId: true, mosqueId: true, mosque: { select: { complexId: true } } } } },
     });
     if (!u || !u.isActive || u.archivedAt) throw new ApiError(404, 'NOT_FOUND', 'المستلم غير موجود أو غير نشط');
-    // حاجز النطاق: لا بثٍّ لمستخدمٍ خارج نطاق المرسل — فحص تعييناته النشطة قبل الإنشاء
-    if (ctx.scopeType !== 'global' && u.assignments.length > 0) {
-      const inScope = u.assignments.some((a) => (ctx.scopeType === 'complex' ? a.complexId === ctx.complexId : a.mosqueId === ctx.mosqueId));
+    // حاجز النطاق: لا بثٍّ لمستخدمٍ خارج نطاق المرسل — فحص كامل التعيينات (المباشرة وعبر المسجد)
+    if (ctx.scopeType !== 'global') {
+      const inScope = u.assignments.some((a) =>
+        ctx.scopeType === 'complex'
+          ? a.complexId === ctx.complexId || a.mosque?.complexId === ctx.complexId
+          : a.mosqueId === ctx.mosqueId,
+      );
       if (!inScope) throw new ApiError(403, 'FORBIDDEN', 'المستلم خارج نطاقك — لا يمكن إشعاره');
     }
     userIds = [u.id];

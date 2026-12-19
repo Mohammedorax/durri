@@ -254,17 +254,6 @@ export async function commitImport(ctx: AuthContext, jobId: string) {
   }
 
   const results = { created: 0, rejected: [] as { row: number; reason: string }[] };
-  // جلب دفعي واحد للمساجد والحلقات بدل استعلام لكل صف + إعادة فحص النطاق وقت التنفيذ (TOCTOU)
-  const commitMosqueIds = [...new Set(validRows.map((r) => r.data.mosqueId).filter(Boolean))];
-  const commitHalaqahIds = job.entity === 'students'
-    ? [...new Set(validRows.map((r) => r.data.halaqahId).filter(Boolean))]
-    : [];
-  const [commitMosques, commitHalaqat] = await Promise.all([
-    commitMosqueIds.length ? db.mosque.findMany({ where: { id: { in: commitMosqueIds } } }) : Promise.resolve([] as MosqueRow[]),
-    commitHalaqahIds.length ? db.halaqah.findMany({ where: { id: { in: commitHalaqahIds } } }) : Promise.resolve([] as HalaqahRow[]),
-  ]);
-  const mosqueMap = new Map(commitMosques.map((m) => [m.id, m] as const));
-  const halaqahMap = new Map(commitHalaqat.map((h) => [h.id, h] as const));
 
   const report = () => ({
     total: job.totalRows,
@@ -289,30 +278,17 @@ export async function commitImport(ctx: AuthContext, jobId: string) {
       try {
         if (job.entity === 'students') {
           const d = r.data;
-          const mosque = mosqueMap.get(d.mosqueId);
-          // إعادة فحص النطاق والوجود وقت التنفيذ: الحالة قد تكون تغيّرت بعد المعاينة
-          if (!mosque || mosque.archivedAt) throw badRequest('المسجد المحدد غير موجود أو مؤرشف');
-          assertInScope(ctx, { complexId: mosque.complexId, mosqueId: mosque.id });
-          if (d.halaqahId) {
-            const h = halaqahMap.get(d.halaqahId);
-            if (!h || h.archivedAt || h.mosqueId !== mosque.id) throw badRequest('الحلقة غير موجودة أو لا تتبع المسجد المحدد');
-          }
-          const gender = d.gender ? (d.gender.toUpperCase() as Gender) : null;
-          const student = await db.student.create({
-            data: {
-              name: d.name,
-              studentCode: d.studentCode || `S${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0')}`,
-              mosqueId: mosque.id,
-              complexId: mosque.complexId,
-              halaqahId: d.halaqahId || null,
-              birthDate: d.birthDate ? new Date(d.birthDate) : null,
-              gender,
-              notes: d.notes || null,
-            },
+          // نفس مسار createStudent الحي: نطاق المسجد/الحلقة + فحص السعة الذرّي + إنشاء الطالب والتسجيل في معاملة واحدة
+          const { createStudent } = await import('./people');
+          await createStudent(ctx, {
+            name: d.name,
+            studentCode: d.studentCode || null,
+            mosqueId: d.mosqueId,
+            halaqahId: d.halaqahId || null,
+            birthDate: d.birthDate || null,
+            gender: d.gender ? (d.gender.toUpperCase() as Gender) : null,
+            notes: d.notes || null,
           });
-          if (d.halaqahId) {
-            await db.enrollment.create({ data: { studentId: student.id, halaqahId: d.halaqahId } });
-          }
           results.created++;
         } else {
           const { createTeacher } = await import('./people');
