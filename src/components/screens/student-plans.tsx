@@ -140,12 +140,12 @@ export function StudentPlansScreen() {
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
             <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث باسم الطالب أو القالب" />
-            <SelectField id="sp-status" label="" value={status} onChange={(v) => { setStatus(v); setPage(1); }} className="w-44">
+            <SelectField id="sp-status" label="" ariaLabel="تصفية حسب حالة الخطة" value={status} onChange={(v) => { setStatus(v); setPage(1); }} className="w-44">
               <option value="">كل الحالات</option>
               {Object.entries(STUDENT_PLAN_STATUS_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </SelectField>
             {/* التوزيع: طباعة خطط كل طلاب الحلقة دفعة واحدة — ورقة لكل طالب تُقطَّع وتوزَّع */}
-            <SelectField id="sp-print-halaqah" label="" value={printHalaqahId} onChange={setPrintHalaqahId} className="w-48">
+            <SelectField id="sp-print-halaqah" label="" ariaLabel="حلقة طباعة خطط الطلاب" value={printHalaqahId} onChange={setPrintHalaqahId} className="w-48">
               <option value="">توزيع الخطط: اختر حلقة</option>
               {(dropdowns?.halaqat ?? []).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </SelectField>

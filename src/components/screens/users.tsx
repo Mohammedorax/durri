@@ -165,7 +165,7 @@ export function UsersScreen() {
               <option value="inactive">موقوف</option>
               <option value="archived">مؤرشف</option>
             </select>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }}
                 className="size-4" aria-label="عرض المؤرشفين" />
               عرض المؤرشفين

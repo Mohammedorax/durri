@@ -2,37 +2,13 @@
 
 // الجذر: جهاز توجيه SPA على المسار / فقط، مع هيكل إداري عربي RTL واستجابة للجوال
 import { useEffect, useState, useCallback, useRef, type UIEvent } from 'react';
+import dynamic from 'next/dynamic';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api, ApiError, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE, errorMessage } from '@/lib/api-client';
 import { useAuthStore, applyBrandTheme, applyFavicon, type Assignment } from '@/lib/store';
 import { hasPermission } from '@/lib/permissions';
 import { LoginScreen } from '@/components/screens/login';
 import { PortalApp } from '@/components/screens/portal';
-import { DashboardScreen } from '@/components/screens/dashboard';
-import { FollowupScreen } from '@/components/screens/followup';
-import { OrgScreen } from '@/components/screens/org';
-import { UsersScreen } from '@/components/screens/users';
-import { StudentsScreen } from '@/components/screens/students';
-import { TeachersScreen } from '@/components/screens/teachers';
-import { HalaqatScreen } from '@/components/screens/halaqat';
-import { LevelsScreen } from '@/components/screens/levels';
-import { SessionsScreen } from '@/components/screens/sessions';
-import { AttendanceScreen } from '@/components/screens/attendance';
-import { ActivitiesScreen } from '@/components/screens/activities';
-import { PlansScreen } from '@/components/screens/plans';
-import { PlanTemplatesScreen } from '@/components/screens/plan-templates';
-import { StudentPlansScreen } from '@/components/screens/student-plans';
-import { GuardiansScreen } from '@/components/screens/guardians';
-import { SettingsScreen } from '@/components/screens/settings';
-import { ReportsScreen } from '@/components/screens/reports';
-import { TokensScreen } from '@/components/screens/tokens';
-import { AuditScreen } from '@/components/screens/audit';
-import { PermissionsScreen } from '@/components/screens/permissions';
-import { DataScreen } from '@/components/screens/data';
-import { MyProgressScreen } from '@/components/screens/my-progress';
-import { PayrollScreen } from '@/components/screens/payroll';
-import { ExamsScreen } from '@/components/screens/exams';
-import { CertificatesScreen } from '@/components/screens/certificates';
 import { ScreenBoundary } from '@/components/error-boundary';
 import { CommandPalette } from '@/components/command-palette';
 import { NotificationsBell } from '@/components/notifications';
@@ -46,6 +22,40 @@ import { toast } from 'sonner';
 import { ArrowUp, BookOpen, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, GraduationCap, ShieldCheck, Search, Languages } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
+// الشاشات الثقيلة (رسوم، محررات قوالب، جداول تقارير…) تُحمَّل عند الحاجة فقط — شاشة الدخول لا تدفع ثمن حزمها
+function ScreenLoading() {
+  return (
+    <div className="flex min-h-48 items-center justify-center" role="status" aria-label="جارٍ تحميل الشاشة">
+      <div className="size-7 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden />
+    </div>
+  );
+}
+const DashboardScreen = dynamic(() => import('@/components/screens/dashboard').then((m) => m.DashboardScreen), { loading: ScreenLoading });
+const FollowupScreen = dynamic(() => import('@/components/screens/followup').then((m) => m.FollowupScreen), { loading: ScreenLoading });
+const OrgScreen = dynamic(() => import('@/components/screens/org').then((m) => m.OrgScreen), { loading: ScreenLoading });
+const UsersScreen = dynamic(() => import('@/components/screens/users').then((m) => m.UsersScreen), { loading: ScreenLoading });
+const StudentsScreen = dynamic(() => import('@/components/screens/students').then((m) => m.StudentsScreen), { loading: ScreenLoading });
+const TeachersScreen = dynamic(() => import('@/components/screens/teachers').then((m) => m.TeachersScreen), { loading: ScreenLoading });
+const HalaqatScreen = dynamic(() => import('@/components/screens/halaqat').then((m) => m.HalaqatScreen), { loading: ScreenLoading });
+const LevelsScreen = dynamic(() => import('@/components/screens/levels').then((m) => m.LevelsScreen), { loading: ScreenLoading });
+const SessionsScreen = dynamic(() => import('@/components/screens/sessions').then((m) => m.SessionsScreen), { loading: ScreenLoading });
+const AttendanceScreen = dynamic(() => import('@/components/screens/attendance').then((m) => m.AttendanceScreen), { loading: ScreenLoading });
+const ActivitiesScreen = dynamic(() => import('@/components/screens/activities').then((m) => m.ActivitiesScreen), { loading: ScreenLoading });
+const PlansScreen = dynamic(() => import('@/components/screens/plans').then((m) => m.PlansScreen), { loading: ScreenLoading });
+const PlanTemplatesScreen = dynamic(() => import('@/components/screens/plan-templates').then((m) => m.PlanTemplatesScreen), { loading: ScreenLoading });
+const StudentPlansScreen = dynamic(() => import('@/components/screens/student-plans').then((m) => m.StudentPlansScreen), { loading: ScreenLoading });
+const GuardiansScreen = dynamic(() => import('@/components/screens/guardians').then((m) => m.GuardiansScreen), { loading: ScreenLoading });
+const SettingsScreen = dynamic(() => import('@/components/screens/settings').then((m) => m.SettingsScreen), { loading: ScreenLoading });
+const ReportsScreen = dynamic(() => import('@/components/screens/reports').then((m) => m.ReportsScreen), { loading: ScreenLoading });
+const TokensScreen = dynamic(() => import('@/components/screens/tokens').then((m) => m.TokensScreen), { loading: ScreenLoading });
+const AuditScreen = dynamic(() => import('@/components/screens/audit').then((m) => m.AuditScreen), { loading: ScreenLoading });
+const PermissionsScreen = dynamic(() => import('@/components/screens/permissions').then((m) => m.PermissionsScreen), { loading: ScreenLoading });
+const DataScreen = dynamic(() => import('@/components/screens/data').then((m) => m.DataScreen), { loading: ScreenLoading });
+const MyProgressScreen = dynamic(() => import('@/components/screens/my-progress').then((m) => m.MyProgressScreen), { loading: ScreenLoading });
+const PayrollScreen = dynamic(() => import('@/components/screens/payroll').then((m) => m.PayrollScreen), { loading: ScreenLoading });
+const ExamsScreen = dynamic(() => import('@/components/screens/exams').then((m) => m.ExamsScreen), { loading: ScreenLoading });
+const CertificatesScreen = dynamic(() => import('@/components/screens/certificates').then((m) => m.CertificatesScreen), { loading: ScreenLoading });
 
 const queryClient = new QueryClient({
   // staleTime 30 ثانية: التنقل بين الشاشات يعيد استخدام البيانات الطازجة بدل إعادة الجلب عند كل تركيب
@@ -68,9 +78,12 @@ export default function Home() {
 }
 
 function useHashRoute(): [string, (r: string) => void] {
-  const [route, setRoute] = useState(() => (typeof window !== 'undefined' ? window.location.hash : '') || '#/dashboard');
+  // يبدأ المسار بالافتراضي على الخادم والعميل معاً ثم يُزامَن من الـ hash بعد التركيب —
+  // قراءة window.location.hash في مُهيّئ الحالة كانت تكسر الترطيب على #/portal المباشر
+  const [route, setRoute] = useState('#/dashboard');
   useEffect(() => {
     const onChange = () => setRoute(window.location.hash || '#/dashboard');
+    onChange();
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -313,8 +326,9 @@ function Shell({ route }: { route: string }) {
 
           <div className="ms-auto flex items-center gap-2">
             {/* لوحة الأوامر: كل المنصة على بعد Ctrl+K — الزر يذكّر بالاختصار ويخدم من لا يعرفه */}
-            <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setPaletteOpen(true)} aria-label="فتح لوحة الأوامر">
+            <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setPaletteOpen(true)}>
               <Search className="size-4" aria-hidden />
+              <span className="sr-only">فتح لوحة الأوامر — </span>
               <span className="hidden lg:inline text-xs">{t('header.quickSearch')}</span>
               <kbd className="hidden md:inline-flex h-5 items-center rounded border bg-muted px-1.5 font-mono text-[11px]" dir="ltr">Ctrl K</kbd>
             </Button>
@@ -399,7 +413,8 @@ function Shell({ route }: { route: string }) {
         <main
           ref={mainRef}
           onScroll={onMainScroll}
-          className="app-scroll flex-1 min-h-0 min-w-0 overflow-y-auto p-3 md:px-8 md:py-6 max-w-full scroll-pt-24 md:scroll-pt-28 scroll-pb-24"
+          tabIndex={0}
+          className="app-scroll flex-1 min-h-0 min-w-0 overflow-y-auto p-3 md:px-8 md:py-6 max-w-full scroll-pt-24 md:scroll-pt-28 scroll-pb-24 focus-visible:outline-offset-[-2px]"
         >
           {/* مفتاح المسار يعيد تركيب الشاشة فتدخل بحركة منسّقة عند كل تنقل */}
           <ScreenBoundary key={currentKey}>
@@ -577,8 +592,9 @@ function LangToggle() {
   const { lang, setLang } = useLang();
   return (
     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-      aria-label="Switch language / تغيير اللغة" title="Switch language / تغيير اللغة">
+      title="Switch language / تغيير اللغة">
       <Languages className="size-4" aria-hidden />
+      <span className="sr-only">{lang === 'ar' ? 'تبديل اللغة إلى الإنجليزية' : 'Switch language to Arabic'}</span>
       <span className="hidden lg:inline text-xs">{lang === 'ar' ? 'English' : 'العربية'}</span>
     </Button>
   );
@@ -623,7 +639,7 @@ function Denied() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
       <ShieldCheck className="size-10 text-muted-foreground" aria-hidden />
-      <h2 className="font-semibold">لا تملك صلاحية الوصول لهذه الشاشة</h2>
+      <h1 className="font-display text-lg font-bold">لا تملك صلاحية الوصول لهذه الشاشة</h1>
       <p className="text-sm text-muted-foreground max-w-sm">التحقق يتم على الخادم أيضاً — هذه الشاشة غير متاحة لدورك الحالي. يمكنك مراجعة شاشة «شرح الصلاحيات».</p>
       <a href="#/permissions" className="text-sm text-brand underline underline-offset-4">عرض شرح الصلاحيات</a>
     </div>

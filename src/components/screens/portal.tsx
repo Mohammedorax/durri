@@ -155,7 +155,7 @@ export function PortalApp() {
                   <div className="space-y-1.5">
                     <Label htmlFor="token" className="text-white/80">رمز الدخول</Label>
                     <Input id="token" value={token} onChange={(e) => setToken(e.target.value)} required
-                      dir="ltr" className="text-center font-mono tracking-wider text-[13px] placeholder:text-[11px] sm:text-sm sm:placeholder:text-xs" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
+                      dir="ltr" className="text-center font-mono tracking-wider text-[13px] placeholder:text-xs sm:text-sm" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
                   </div>
                   {error ? (
                     <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{error}</p>
@@ -167,7 +167,7 @@ export function PortalApp() {
                     </span>
                   </Button>
                 </form>
-                <p className="mt-4 border-t border-white/10 pt-4 text-center text-[11px] leading-relaxed text-white/65">
+                <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs leading-relaxed text-white/65">
                   الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.
                 </p>
               </CardContent>

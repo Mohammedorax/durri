@@ -555,6 +555,14 @@ html {
   backdrop-filter: blur(14px) saturate(1.5);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
 }
+/* نصوص إشعارات Sonner الملوّنة: أغمق في الفاتح وأفتح في الداكن لتحقيق تباين WCAG AA (4.5:1)
+   (Sonner يضيف قاعدة أعلى تخصيصاً، لذا نستخدم !important على اللون فقط) */
+li[data-sonner-toast][data-type='success'] :is([data-title], [data-description]) { color: var(--brand-strong) !important; }
+li[data-sonner-toast][data-type='error'] :is([data-title], [data-description]) { color: var(--danger-ink) !important; }
+li[data-sonner-toast][data-type='warning'] :is([data-title], [data-description]) { color: var(--warn-ink) !important; }
+.dark li[data-sonner-toast][data-type='success'] :is([data-title], [data-description]) { color: oklch(0.86 0.13 162) !important; }
+.dark li[data-sonner-toast][data-type='error'] :is([data-title], [data-description]) { color: var(--danger-ink) !important; }
+.dark li[data-sonner-toast][data-type='warning'] :is([data-title], [data-description]) { color: var(--warn-ink) !important; }
 
 /* ═══ بدائل الوصولية — WCAG 2.2 ═══
    من يفضّل شفافية أقل: زجاج معتم بلا تمويه (مكافئ إعداد Reduce Transparency في iOS) */

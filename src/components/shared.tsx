@@ -66,12 +66,16 @@ export function DataTable<T>({
             <TableHeader>
               <TableRow className="bg-muted/50">
                 {columns.map((c) => (
-                  <TableHead key={c.key} className={`text-start whitespace-nowrap ${c.className ?? ''}`}>
+                  <TableHead
+                    key={c.key}
+                    aria-sort={c.sortable && sort === c.key ? (order === 'asc' ? 'ascending' : 'descending') : undefined}
+                    className={`text-start whitespace-nowrap ${c.className ?? ''}`}
+                  >
                     {c.sortable && onSort ? (
                       <button
                         type="button"
                         onClick={() => onSort(c.key)}
-                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex min-h-10 items-center gap-1 -mx-2 -my-2.5 rounded px-2 py-2.5 hover:text-foreground"
                         aria-label={`ترتيب حسب ${c.label}`}
                       >
                         {c.label}
@@ -311,7 +315,7 @@ export function StatCard({ label, value, hint }: { label: string; value: ReactNo
 
 /** حقل اختيار موحّد: تسمية مرتبطة بـ htmlFor وفئات ملمس واحدة — ينهي تكرار سلسلة الـ select عبر الشاشات */
 export function SelectField({
-  id, label, value, onChange, children, required, disabled, className, dir,
+  id, label, value, onChange, children, required, disabled, className, dir, ariaLabel,
 }: {
   id: string;
   label: ReactNode;
@@ -322,10 +326,12 @@ export function SelectField({
   disabled?: boolean;
   className?: string;
   dir?: 'ltr' | 'rtl';
+  /** اسم بديل عند إخفاء التسمية البصرية (شريط أدوات مكتظ) — يضمن وصول الاسم لقارئات الشاشة */
+  ariaLabel?: string;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      {label ? <Label htmlFor={id}>{label}</Label> : null}
       <select
         id={id}
         value={value}
@@ -333,6 +339,7 @@ export function SelectField({
         required={required}
         disabled={disabled}
         dir={dir}
+        aria-label={ariaLabel}
         className={`h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50 ${className ?? ''}`}
       >
         {children}

@@ -1,7 +1,7 @@
 // عامل خدمة دُرِّي (منصة إدارة مراكز تحفيظ القرآن) — PWA: تثبيت على الجوال وعمل دون اتصال للقشرة والأصول الثابتة
 // استراتيجيات: كاش-أولاً للملفات غير القابلة للتغيير، شبكة-أولاً للتنقل مع سقوط للقشرة،
 // شبكة فقط لواجهات API وأي طلب غير GET (لا تُخزَّن بيانات الطلاب في كاش المتصفح أبداً)
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `tahfiz-shell-${VERSION}`;
 const ASSET_CACHE = `tahfiz-assets-${VERSION}`;
 
@@ -49,8 +49,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-store' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put('/', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put('/', copy));
+          }
           return res;
         })
         .catch(() => caches.match(url.pathname).then((m) => m || caches.match('/')))
@@ -64,8 +66,10 @@ self.addEventListener('fetch', (event) => {
   if (immutable) {
     event.respondWith(
       caches.match(request).then((m) => m || fetch(request).then((res) => {
-        const copy = res.clone();
-        caches.open(ASSET_CACHE).then((c) => c.put(request, copy));
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(ASSET_CACHE).then((c) => c.put(request, copy));
+        }
         return res;
       }))
     );
@@ -76,8 +80,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(request).then((m) => {
       const network = fetch(request).then((res) => {
-        const copy = res.clone();
-        caches.open(ASSET_CACHE).then((c) => c.put(request, copy));
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(ASSET_CACHE).then((c) => c.put(request, copy));
+        }
         return res;
       }).catch(() => m);
       return m || network;

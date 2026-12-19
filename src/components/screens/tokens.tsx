@@ -136,7 +136,7 @@ export function TokensScreen() {
               <Label htmlFor="token-expiry">مدة الصلاحية</Label>
               <select id="token-expiry" value={expiresInDays ?? ''}
                 onChange={(e) => setExpiresInDays(e.target.value ? Number(e.target.value) : null)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm">
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="">المدة الافتراضية{defaults.data ? ` (${defaults.data.defaultExpiryDays} يوماً)` : ''}</option>
                 {EXPIRY_OPTIONS.map((o) => <option key={o.days} value={o.days}>{o.label}</option>)}
               </select>

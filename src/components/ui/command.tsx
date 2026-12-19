@@ -88,8 +88,18 @@ function CommandList({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const ariaLabel = (props as { 'aria-label'?: string })['aria-label']
+  // cmdk يغلّف العناصر داخل div بلا دور ويكتب aria-label إنجليزياً افتراضياً —
+  // نعلّم الحاوية role="presentation" ونضبط الاسم المحلي ليُقرأ صحيحاً لقارئات الشاشة
+  React.useEffect(() => {
+    const sizer = listRef.current?.querySelector('[cmdk-list-sizer]')
+    if (sizer && !sizer.hasAttribute('role')) sizer.setAttribute('role', 'presentation')
+    if (ariaLabel && listRef.current) listRef.current.setAttribute('aria-label', ariaLabel)
+  }, [ariaLabel])
   return (
     <CommandPrimitive.List
+      ref={listRef}
       data-slot="command-list"
       className={cn(
         "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",

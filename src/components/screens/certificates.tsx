@@ -119,7 +119,7 @@ export function CertificatesScreen() {
               <option value="">كل الأنواع</option>
               {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={showCancelled} onChange={(e) => setUrl({ cancelled: e.target.checked ? '1' : '', page: '1' })}
                 className="size-4" aria-label="عرض الشهادات الملغاة" />
               عرض الملغاة

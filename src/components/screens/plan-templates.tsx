@@ -110,7 +110,7 @@ export function PlanTemplatesScreen() {
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
             <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالاسم أو الوصف" />
-            <SelectField id="tpl-archived" label="" value={archived} onChange={(v) => { setArchived(v); setPage(1); }} className="w-40">
+            <SelectField id="tpl-archived" label="" ariaLabel="تصفية القوالب المؤرشفة" value={archived} onChange={(v) => { setArchived(v); setPage(1); }} className="w-40">
               <option value="">النشطة</option>
               <option value="1">الكل (مع المؤرشفة)</option>
             </SelectField>

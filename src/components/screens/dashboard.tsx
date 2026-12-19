@@ -70,10 +70,10 @@ export function DashboardScreen() {
       </div>
 
       {/* الرسوم الحية على أسطح زجاجية: منحنى الحضور المتراكم + دائرة التوزيع بإجمالي مركزي */}
-      <div className="grid gap-3 lg:grid-cols-5 mb-6 stagger">
-        <section className="glass rounded-lg border p-4 lg:col-span-3" aria-label="اتجاه الحضور">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-5 mb-6 stagger">
+        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-3" aria-label="اتجاه الحضور">
           <h2 className="font-semibold mb-3">{t('dash.trendTitle')}</h2>
-          <div dir="ltr">
+          <div dir="ltr" className="min-w-0">
             <ChartContainer config={ATTENDANCE_CHART} className="h-52 w-full">
               <AreaChart data={data.attendanceTrend} role="img" aria-label={t('dash.attendanceTrend')} margin={{ top: 6, left: 0, right: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -98,7 +98,7 @@ export function DashboardScreen() {
           </ul>
         </section>
 
-        <section className="glass rounded-lg border p-4 lg:col-span-2" aria-label="توزيع الجلسات">
+        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-2" aria-label="توزيع الجلسات">
           <h2 className="font-semibold mb-3">{t('dash.splitTitle')}</h2>
           {split.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">{t('dash.noSessions')}</p>
@@ -107,7 +107,7 @@ export function DashboardScreen() {
               {/* الرسم زخرفي لقارئات الشاشة: inert يلغي التركيز والوصول معًا (recharts يضيف
                   tabindex على طبقاته، ومخالفتا aria-hidden-focus وsvg-img-alt تُحل من الجذر)،
                   والمعنى يُقدَّم بملخص نصي خفي أدناه */}
-              <div dir="ltr" className="relative" aria-hidden="true" inert={true}>
+              <div dir="ltr" className="relative min-w-0" aria-hidden="true" inert={true}>
                 <ChartContainer config={SESSION_CHART} className="h-48 w-full">
                   <PieChart accessibilityLayer={false}>
                     <ChartTooltip content={<ChartTooltipContent />} />
@@ -146,7 +146,7 @@ export function DashboardScreen() {
         </section>
       </div>
 
-      <section className="glass rounded-lg border" aria-label="الأنشطة القادمة">
+      <section className="glass min-w-0 rounded-lg border" aria-label="الأنشطة القادمة">
         <h2 className="font-semibold px-4 py-3 border-b">{t('dash.upcoming')}</h2>
         {data.upcomingActivities.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">{t('dash.upcomingEmpty')}</p>

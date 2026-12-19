@@ -178,7 +178,7 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
 
               {/* حسابات المعاينة: تُخفى افتراضياً ولا تظهر إلا بعلم NEXT_PUBLIC_DEMO_MODE=1 صراحة */}
               {SHOW_DEMO ? (
-                <div aria-label="حسابات المعاينة" className="mt-3.5 rounded-2xl border border-dashed border-white/15 bg-white/[0.035] p-3">
+                <div aria-label="حسابات المعاينة" className="mt-3.5 border-t border-white/10 pt-3.5">
                   <p className="auth-accent mb-2 text-xs font-semibold">حسابات المعاينة — انقر حساباً لتعبئة النموذج</p>
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {DEMO_ACCOUNTS.map((a) => (
@@ -189,14 +189,14 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
                         className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-start text-xs transition-colors hover:border-white/20 hover:bg-white/[0.09] focus-visible:bg-white/[0.09]"
                       >
                         <span className="font-semibold text-white/90">{a.label}</span>
-                        <span className="font-mono text-[11px] text-white/70" dir="ltr">{a.username}</span>
+                        <span className="font-mono text-xs text-white/70" dir="ltr">{a.username}</span>
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-white/65">
+                  <p className="mt-2 text-xs leading-relaxed text-white/65">
                     كلمة المرور لكل الحسابات: <span dir="ltr" className="font-mono text-white/85">{DEMO_ACCOUNTS[0].password}</span>
                   </p>
-                  <p className="text-[11px] leading-relaxed text-white/55">مؤقتة للتجربة — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.</p>
+                  <p className="text-xs leading-relaxed text-white/60">مؤقتة للتجربة — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.</p>
                 </div>
               ) : null}
 

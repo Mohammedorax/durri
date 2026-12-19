@@ -78,7 +78,7 @@ export function CommandPalette({ open, setOpen, items, currentKey, assignments, 
     // (⌘K، زر الشريط، التنقل) فتغني عن تأثير يراقب open ويعيد ضبط الحالة بعد الرندر
     <CommandDialog open={open} onOpenChange={(o) => { if (o) { setQ(''); setDebounced(''); } setOpen(o); }}>
       <CommandInput placeholder={t('palette.placeholder')} value={q} onValueChange={setQ} />
-      <CommandList className="max-h-[420px]">
+      <CommandList className="max-h-[420px]" aria-label={t('palette.placeholder')}>
         <CommandEmpty>
           {debounced.length >= 2 ? t('palette.emptyResults') : t('palette.typeHint')}
         </CommandEmpty>

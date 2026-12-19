@@ -23,7 +23,7 @@ export class ScreenBoundary extends Component<Props, State> {
       return (
         <div role="alert" className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 py-12 px-4 text-center">
           <p className="text-sm text-destructive">حدث خطأ غير متوقع أثناء عرض هذه الشاشة.</p>
-          <p className="text-xs text-muted-foreground max-w-md break-words" dir="ltr">{this.state.error.message.slice(0, 200)}</p>
+          <p className="text-xs text-muted-foreground max-w-md">جرّب إعادة المحاولة، وإن استمرت المشكلة فأعد تحميل الصفحة أو تواصل مع مسؤول النظام.</p>
           <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>إعادة المحاولة</Button>
         </div>
       );

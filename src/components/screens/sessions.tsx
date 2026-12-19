@@ -87,7 +87,7 @@ export function SessionsScreen() {
     { key: 'grade', label: 'التقييم', render: (r) => r.grade ? GRADE_LABELS[r.grade] : '—' },
     { key: 'mistakesCount', label: 'الأخطاء', render: (r) => r.mistakesCount ?? '—' },
     {
-      key: 'actions', label: '',
+      key: 'actions', label: 'إجراءات',
       render: (r) => r.archivedAt ? (
         <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => restore.run(r)} disabled={restore.pending}
           aria-label="استرجاع الجلسة">
@@ -130,7 +130,7 @@ export function SessionsScreen() {
             </select>
             <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="w-36" aria-label="من تاريخ" />
             <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="w-36" aria-label="إلى تاريخ" />
-            <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <label className="flex min-h-10 cursor-pointer items-center gap-1.5 text-sm text-muted-foreground">
               <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }}
                 className="size-4 accent-brand" aria-label="عرض المؤرشفة" />
               المؤرشفة
