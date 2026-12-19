@@ -75,3 +75,5 @@ __pycache__/
 # مخرجات مسارات TLA-ts عند المخالفات (tla -noTE يمنعها أصلاً)
 *_TTrace_*.tla
 *.tla.bin
+.vercel
+.env*
