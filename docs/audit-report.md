@@ -32,6 +32,7 @@
 - `prisma migrate reset` محلياً: طبّق الهجرة الجديدة `20261219090000_student_plan_active_unique` بنجاح.
 - `bun test`: **99/99 اختباراً** (11 ملفات) على قاعدة نظيفة + `bootstrap-admin` + `seed-demo` وخادم الإنتاج المبني، بما فيها 9 اختبارات جديدة في `tests/audit-regressions.test.ts`.
 - فحص multipart يدوي: `POST /api/import` بـ`FormData` → 200 وتقرير معاينة صحيح.
+- CI على GitHub بعد الرفع (commit `f4245db`): نجح التشغيل [50434783319](https://github.com/Mohammedorax/durri/actions/runs/50434783319) في 1د23ث — شمل `bun audit` و`bunx tla` (8 نماذج) و99 اختباراً.
 
 ## المخاطر المتبقية (صريحة)
 - F1: أُثبت بالإصلاح والاختبارات الساكنة/الوحدات؛ لم يُختبر هجوم XSS حي بمتصفح آلي (غير متوفر).
