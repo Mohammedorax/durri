@@ -16,7 +16,6 @@ export function LanguageToggle({ variant = 'onDark', className = '' }: { variant
     <button
       type="button"
       onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-      aria-label={label}
       title={label}
       className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 ${STYLES[variant]} ${className}`}
     >

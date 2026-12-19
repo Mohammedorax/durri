@@ -113,7 +113,7 @@ export function PortalApp() {
           <span aria-hidden className="auth-bigword pointer-events-none absolute">{tr("اقرأ")}</span>
           <div className="absolute end-3 top-3 z-20 sm:end-5 sm:top-5"><LanguageToggle /></div>
 
-          <div className="relative z-10 grid w-full grid-cols-1 items-center gap-0 p-2.5 sm:p-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 lg:px-12 lg:py-8">
+          <div className="relative z-10 grid w-full grid-cols-1 items-center gap-0 px-2.5 pb-2.5 pt-14 sm:px-4 sm:pb-4 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 lg:px-12 lg:py-8">
             {/* عمود التعريف بالبوابة — سطح المكتب فقط */}
             <div className="hidden min-w-0 lg:block">
               <p className="auth-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
