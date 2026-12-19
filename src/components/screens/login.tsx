@@ -21,12 +21,13 @@ const FEATURES = [
   { icon: HeartHandshake, label: 'متابعة أولياء الأمور', desc: 'بوابة آمنة برمز شخصي لكل أسرة' },
 ] as const;
 
-/** حسابات المعاينة: لا تظهر إلا في وضع معاينة صريح (NEXT_PUBLIC_DEMO_MODE=1) وتطابق seed-demo */
+/** حسابات المعاينة (أدوار تشغيلية بلا ADMIN عام): تظهر فقط عند NEXT_PUBLIC_DEMO_MODE=1 وتطابق seed-demo */
 const SHOW_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === '1';
 const DEMO_ACCOUNTS = [
-  { username: 'demo_admin', password: 'Demo#12345', label: 'مدير عام' },
-  { username: 'demo_manager', password: 'Demo#12345', label: 'مدير مجمع النور' },
-  { username: 'demo_teacher', password: 'Demo#12345', label: 'معلم مسجد الرحمة' },
+  { username: 'demo_manager', password: 'Demo#12345', label: 'مدير مجمع المعاينة' },
+  { username: 'demo_supervisor', password: 'Demo#12345', label: 'مشرف مسجد المعاينة' },
+  { username: 'demo_teacher', password: 'Demo#12345', label: 'معلم حلقة المعاينة' },
+  { username: 'demo_student', password: 'Demo#12345', label: 'طالب المعاينة' },
 ] as const;
 
 export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal: () => void }) {

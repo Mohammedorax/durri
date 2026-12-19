@@ -61,3 +61,8 @@ NODE_ENV=production node .next/standalone/server.js   # أو bun
 - عند النشر خلف Caddy أو بروكسي آخر اضبط TRUST_PROXY=true وتأكد أن البروكسي يستبدل X-Forwarded-For وX-Real-IP ولا يمرر قيم العميل.
 - عند تشغيل الخادم مباشرة (بلا بروكسي) اترك الافتراضي (alse) لمنع انتحال IP وتجاوز حدود المحاولات.
 
+
+## المعاينة التجريبية (اختياري)
+- أضف المتغير NEXT_PUBLIC_DEMO_MODE=1 في Vercel وأعد النشر لإظهار بطاقات الدخول التجريبي (demo_manager / demo_supervisor / demo_teacher / demo_student — كلمة المرور Demo#12345).
+- لزرع بيانات [DEMO] على قاعدة الإنتاج السحابية (Neon): ercel env pull ثم ALLOW_DEMO_SEED=1 bun scripts/seed-demo.ts. لا يوجد حساب ADMIN تجريبي مكشوف.
+

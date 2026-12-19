@@ -31,7 +31,6 @@ async function main() {
     console.error('للتجربة على خادم غير محلي مرر ALLOW_DEMO_SEED=1 صراحة.');
     process.exit(1);
   }
-  const username = (arg('username') || 'demo_admin').toLowerCase();
   const password = arg('password') || 'Demo#12345';
 
   const marker = await db.setting.findFirst({ where: { key: 'platform.demoData' } });
@@ -40,28 +39,31 @@ async function main() {
     process.exit(0);
   }
 
-  const hash = await hashPassword(password);
-  const admin = await db.user.upsert({
-    where: { username },
-    update: {},
-    create: { username, name: 'مدير المعاينة (بيانات اصطناعية)', passwordHash: hash },
-  });
+  // الفاعل في السجلات: مدير النظام الحقيقي إن وُجد (لا ننشئ حساب إدارة تجريبي مكشوفاً)
+  const actor = await db.user.findFirst({ where: { username: 'admin' }, select: { id: true } });
+  const actorId = actor?.id ?? 'seed-demo';
 
+  const hash = await hashPassword(password);
   const complex = await db.complex.create({ data: { name: `[DEMO] مجمع النور`, code: `DEMO-NUR-${Date.now().toString(36)}`, address: 'عنوان افتراضي للمعاينة' } });
-  await db.roleAssignment.create({ data: { userId: admin.id, role: 'ADMIN' } });
-  const manager = await db.user.create({
+  await db.user.create({
     data: {
       username: 'demo_manager', name: 'مدير المعاينة (مجمع)', passwordHash: hash,
       assignments: { create: { role: 'COMPLEX_MANAGER', complexId: complex.id } },
     },
   });
-  void manager;
 
   const mosqueNames = ['مسجد الرحمة', 'مسجد الفرقان'];
   const mosques = [] as { id: string }[];
   for (const name of mosqueNames) {
     mosques.push(await db.mosque.create({ data: { complexId: complex.id, name: `[DEMO] ${name}` } }));
   }
+  // مشرف المسجد التجريبي (نطاق مسجد فقط) — لا يوجد حساب ADMIN تجريبي مكشوف
+  await db.user.create({
+    data: {
+      username: 'demo_supervisor', name: 'مشرف المعاينة (مسجد)', passwordHash: hash,
+      assignments: { create: { role: 'MOSQUE_SUPERVISOR', mosqueId: mosques[0].id } },
+    },
+  });
   const teacherUser = await db.user.create({
     data: {
       username: 'demo_teacher', name: 'خالد المعلم (تجريبي)', passwordHash: hash,
@@ -85,6 +87,7 @@ async function main() {
     { name: 'مريم خالد (تجريبي)', gender: 'FEMALE' as const },
   ];
   let i = 0;
+  let firstStudentId = '';
   for (const s of studentsData) {
     const student = await db.student.create({
       data: {
@@ -93,6 +96,7 @@ async function main() {
         gender: s.gender, customFields: { memorizedBefore: 'جزء عم' } as never,
       },
     });
+    if (!firstStudentId) firstStudentId = student.id;
     await db.enrollment.create({ data: { studentId: student.id, halaqahId: halaqah.id } });
     // جلسات وحضور تجريبية
     for (let d = 1; d <= 4; d++) {
@@ -101,26 +105,60 @@ async function main() {
         data: {
           studentId: student.id, halaqahId: halaqah.id, teacherId: teacher.id, date,
           type: d % 2 === 0 ? 'MEMORIZE' : 'REVIEW', surahNumber: 67 + d, fromAyah: 1, toAyah: 10,
-          ayahCount: 10, grade: d % 2 === 0 ? 'EXCELLENT' : 'GOOD', mistakesCount: d, createdBy: admin.id,
+          ayahCount: 10, grade: d % 2 === 0 ? 'EXCELLENT' : 'GOOD', mistakesCount: d, createdBy: actorId,
         },
       });
       await db.attendanceRecord.create({
-        data: { halaqahId: halaqah.id, studentId: student.id, date, status: d === 3 ? 'LATE' : d === 4 ? 'ABSENT' : 'PRESENT', recordedBy: admin.id },
+        data: { halaqahId: halaqah.id, studentId: student.id, date, status: d === 3 ? 'LATE' : d === 4 ? 'ABSENT' : 'PRESENT', recordedBy: actorId },
       });
     }
   }
 
-  await db.activity.create({
+  // حساب طالب تجريبي مرتبط بأول طالب لعرض شاشة «تقدّمي» وبوابة الطالب
+  if (firstStudentId) {
+    const studentUser = await db.user.create({
+      data: {
+        username: 'demo_student', name: 'أحمد السيد (تجريبي)', passwordHash: hash,
+        assignments: { create: { role: 'STUDENT', mosqueId: mosques[0].id } },
+      },
+    });
+    await db.student.update({ where: { id: firstStudentId }, data: { userId: studentUser.id } });
+  }
+
+  const activity = await db.activity.create({
     data: {
       complexId: complex.id, title: '[DEMO] مسابقة حفظ جزء عم', type: 'COMPETITION', color: '#d97706',
       startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), description: 'فعالية معاينة فقط',
-      createdBy: admin.id,
+      createdBy: actorId,
     },
   });
+  if (firstStudentId) {
+    await db.activityParticipant.create({ data: { activityId: activity.id, studentId: firstStudentId, score: 95, rank: 1, notes: '[DEMO]' } });
+    await db.exam.create({
+      data: {
+        studentId: firstStudentId, halaqahId: halaqah.id, examinerId: teacher.id,
+        kind: 'MONTHLY', date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        fromSurah: 78, toSurah: 78, juzCount: 1, score: 92, notes: '[DEMO] اختبار تجريبي',
+        mosqueId: mosques[0].id, complexId: complex.id,
+      },
+    });
+  }
+  const now = new Date();
+  await db.teacherSalary.upsert({
+    where: { teacherId_year_month: { teacherId: teacher.id, year: now.getFullYear(), month: now.getMonth() + 1 } },
+    update: {},
+    create: {
+      teacherId: teacher.id, year: now.getFullYear(), month: now.getMonth() + 1,
+      baseAmount: 3000, bonus: 200, deduction: 0, status: 'PENDING',
+      mosqueId: mosques[0].id, complexId: complex.id, note: '[DEMO] راتب تجريبي',
+    },
+  });
+  await db.guardianNotice.create({
+    data: { mosqueId: mosques[0].id, title: '[DEMO] إشعار أولياء الأمور', body: 'رسالة تجريبية للمعاينة: اجتماع أولياء الأمور يوم الخميس القادم.' },
+  });
 
-  // قسم الخطط: قالب معاينة + خطة لطالب المعاينة مع تسجيلي تنفيذ
-  const demoStudent = await db.student.findFirst({ where: { name: { contains: '[DEMO]' } }, orderBy: { createdAt: 'asc' } });
-  if (demoStudent) {
+  // قسم الخطط: قالب معاينة + خطة لأول طالب تجريبي مع تسجيلَي تنفيذ
+  if (firstStudentId) {
     const tpl = await db.planTemplate.create({
       data: {
         name: '[DEMO] خطة الحفظ الأسبوعية',
@@ -142,7 +180,7 @@ async function main() {
     });
     const plan = await db.studentPlan.create({
       data: {
-        studentId: demoStudent.id, templateId: tpl.id, templateName: tpl.name,
+        studentId: firstStudentId, templateId: tpl.id, templateName: tpl.name,
         startDate: new Date(), notes: 'خطة معاينة للقسم الجديد',
         rows: {
           create: [
@@ -181,9 +219,9 @@ async function main() {
   }
 
   await db.setting.create({ data: { key: 'platform.demoData', value: { seededAt: new Date().toISOString() } as never } });
-  console.log('تم زرع بيانات المعاينة المعزولة:');
-  console.log(`  مدير عام للمعاينة: ${username} / ${password}`);
-  console.log('  جميع السجلات تحمل وسم [DEMO] ويمكن تمييزها وحذفها بأمان.');
+  console.log('تم زرع بيانات المعاينة المعزولة (بدون أي حساب ADMIN تجريبي):');
+  console.log(`  demo_manager / demo_supervisor / demo_teacher / demo_student — كلمة المرور: ${password}`);
+  console.log('  جميع السجلات تحمل وسم [DEMO] ومحصورة في مجمع المعاينة.');
 }
 
 main().finally(() => db.$disconnect());
