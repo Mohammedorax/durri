@@ -3,6 +3,7 @@ import { handle, json } from '@/server/api';
 import { requireAuth } from '@/server/rbac';
 import { ALL_PERMISSIONS, permissionsFor } from '@/server/rbac';
 import { Role } from '@prisma/client';
+import { requestLang, translateServerMessage } from '@/server/lang';
 
 const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'مدير النظام',
@@ -15,13 +16,15 @@ const ROLE_LABELS: Record<Role, string> = {
 
 const ROLES: Role[] = ['ADMIN', 'COMPLEX_MANAGER', 'MOSQUE_SUPERVISOR', 'TEACHER', 'STUDENT', 'GUARDIAN'];
 
-/** شرح الصلاحيات لكل دور — عرض فقط؛ التحكم الفعلي يتم في الخادم */
+/** شرح الصلاحيات لكل دور — عرض فقط؛ التحكم الفعلي يتم في الخادم (التسميات تُترجم حسب لغة الواجهة) */
 export async function GET(req: NextRequest) {
   return handle(async () => {
     await requireAuth(req);
+    const en = (await requestLang()) === 'en';
+    const loc = (s: string) => (en ? translateServerMessage(s, 'en') : s);
     return json({
-      permissions: ALL_PERMISSIONS,
-      roles: ROLES.map((role) => ({ role, label: ROLE_LABELS[role], permissions: permissionsFor(role) })),
+      permissions: ALL_PERMISSIONS.map((p) => ({ ...p, group: loc(p.group), label: loc(p.label) })),
+      roles: ROLES.map((role) => ({ role, label: loc(ROLE_LABELS[role]), permissions: permissionsFor(role) })),
     });
   });
 }

@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GRADE_LABELS, dateAr } from '@/lib/format';
-import { useLang } from '@/lib/i18n';
+import { useLang, tr } from '@/lib/i18n';
+import { getLang } from '@/lib/lang-state';
 import { hasPermission } from '@/lib/permissions';
 import { useAuthStore, BRAND_THEMES } from '@/lib/store';
 import { StudentDetailSheet, type StudentDetail } from '@/components/screens/student-detail';
@@ -35,7 +36,9 @@ function openPrintWindow(o: PrintOptions) {
   const tok = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const paperVars = `:root{--paper-ink:${tok('--paper-ink')};--paper-muted:${tok('--paper-muted')};--paper-line:${tok('--paper-line')};--paper-head:${tok('--paper-head')};--paper-zebra:${tok('--paper-zebra')};--paper-accent:${tok('--brand-strong')}}`;
   const accent = o.accent ?? 'var(--paper-accent)';
-  const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(o.title)}</title><style>
+  const __lang = getLang();
+  const __dir = __lang === 'en' ? 'ltr' : 'rtl';
+  const html = `<!doctype html><html dir="${__dir}" lang="${__lang}"><head><meta charset="utf-8"><title>${esc(o.title)}</title><style>
 ${paperVars}
 body{font-family:'Segoe UI',Tahoma,sans-serif;margin:24px;color:var(--paper-ink)}
 .hd{text-align:center;border-bottom:2px solid ${accent};padding-bottom:12px}
@@ -58,7 +61,7 @@ tr:nth-child(even) td{background:var(--paper-zebra)}
 </div>
 <table><thead><tr>${o.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
 <tbody>${o.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-<div class="ft"><span>${esc(o.footerText)}</span><span>تاريخ الطباعة: ${dateAr(new Date())}</span></div>
+<div class="ft"><span>${esc(o.footerText)}</span><span>${tr('تاريخ الطباعة: ')}${dateAr(new Date())}</span></div>
 </body></html>`;
   const win = window.open('', '_blank');
   if (!win) return;
@@ -97,31 +100,31 @@ export function ReportsScreen() {
   };
 
   const printCurrent = () => {
-    const period = from || to ? `${from ? dateAr(from) : '…'} — ${to ? dateAr(to) : '…'}` : 'كل الفترات';
+    const period = from || to ? `${from ? dateAr(from) : '…'} — ${to ? dateAr(to) : '…'}` : tr('كل الفترات');
     const base = {
       logoUrl: reportCfg.showLogo === false ? undefined : session?.identity?.logoUrl,
-      headerText: String(reportCfg.headerText ?? 'مركز تحفيظ القرآن الكريم'),
-      subHeaderText: String(reportCfg.subHeaderText ?? 'إدارة التعليم والتحفيظ'),
-      footerText: String(reportCfg.footerText ?? 'هذا التقرير صدر آلياً من منصة إدارة التحفيظ'),
+      headerText: String(reportCfg.headerText ?? tr('مركز تحفيظ القرآن الكريم')),
+      subHeaderText: String(reportCfg.subHeaderText ?? tr('إدارة التعليم والتحفيظ')),
+      footerText: String(reportCfg.footerText ?? tr('هذا التقرير صدر آلياً من منصة إدارة التحفيظ')),
       period,
       // لون الترويسة يتبع سمة الهوية الفعالة للجلسة (نيلي لمجمع النور، زمردی للعام…)
       accent: BRAND_THEMES.find((t) => t.key === session?.identity?.theme)?.swatch as string | undefined,
     };
     if (tab === 'students') {
-      openPrintWindow({ ...base, title: 'تقرير تقدم الطلاب',
-        columns: ['الطالب', 'الرقم', 'الحلقة', 'المستوى', 'الجلسات', 'مجموع الآيات', 'الأخطاء'],
+      openPrintWindow({ ...base, title: tr('تقرير تقدم الطلاب'),
+        columns: [tr('الطالب'), tr('الرقم'), tr('الحلقة'), tr('المستوى'), tr('الجلسات'), tr('مجموع الآيات'), tr('الأخطاء')],
         rows: (students.data?.rows ?? []).map((r) => [r.name, r.studentCode, r.halaqahName ?? '—', r.levelName ?? '—', r.sessionsCount, r.ayahsSum, r.mistakesSum]) });
     } else if (tab === 'attendance') {
-      openPrintWindow({ ...base, title: 'تقرير الحضور',
-        columns: ['الحلقة', 'المسجد', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'النسبة %'],
+      openPrintWindow({ ...base, title: tr('تقرير الحضور'),
+        columns: [tr('الحلقة'), tr('المسجد'), tr('حاضر'), tr('متأخر'), tr('غائب'), tr('بعذر'), tr('النسبة %')],
         rows: (attendance.data?.rows ?? []).map((r) => [r.halaqahName, r.mosqueName, r.present, r.late, r.absent, r.excused, r.rate ?? '—']) });
     } else if (tab === 'mosques') {
-      openPrintWindow({ ...base, title: 'تقرير مقارنة المساجد',
-        columns: ['المسجد', 'المجمع', 'الطلاب', 'الحلقات', 'الجلسات', 'الآيات', 'نسبة الحضور %', 'الاختبارات', 'متوسط الاختبارات'],
+      openPrintWindow({ ...base, title: tr('تقرير مقارنة المساجد'),
+        columns: [tr('المسجد'), tr('المجمع'), tr('الطلاب'), tr('الحلقات'), tr('الجلسات'), tr('الآيات'), tr('نسبة الحضور %'), tr('الاختبارات'), tr('متوسط الاختبارات')],
         rows: (mosques.data?.rows ?? []).map((r) => [r.mosqueName, r.complexName, r.students, r.halaqat, r.sessions, r.ayahs, r.attendanceRate ?? '—', r.examsCount, r.examAvg ?? '—']) });
     } else {
-      openPrintWindow({ ...base, title: 'توزيع التقييمات',
-        columns: ['التقييم', 'عدد الجلسات', 'النسبة %'],
+      openPrintWindow({ ...base, title: tr('توزيع التقييمات'),
+        columns: [tr('التقييم'), tr('عدد الجلسات'), tr('النسبة %')],
         rows: (grades.data ?? []).map((g) => [GRADE_LABELS[g.grade], g.count, gradeTotal ? Math.round((g.count / gradeTotal) * 100) : 0]) });
     }
   };
@@ -176,7 +179,7 @@ export function ReportsScreen() {
   };
 
   const studentColumns: Column<StudentProgressRow>[] = [
-    { key: 'name', label: 'الطالب', render: (r) => (
+    { key: 'name', label: tr('الطالب'), render: (r) => (
       <span className="flex items-center gap-1.5">
         <span className="font-medium">{r.name}</span>
         {canEditStudents ? (
@@ -186,8 +189,8 @@ export function ReportsScreen() {
             className="size-10 p-1"
             onClick={(e) => { e.stopPropagation(); openEditStudent(r.studentId); }}
             disabled={editLoadingId === r.studentId}
-            aria-label={`تعديل بيانات ${r.name}`}
-            title="تعديل بيانات الطالب"
+            aria-label={tr("تعديل بيانات {v0}", { v0: r.name })}
+            title={tr("تعديل بيانات الطالب")}
           >
             {editLoadingId === r.studentId
               ? <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -196,34 +199,34 @@ export function ReportsScreen() {
         ) : null}
       </span>
     ) },
-    { key: 'studentCode', label: 'الرقم', className: 'font-mono', render: (r) => <span dir="ltr">{r.studentCode}</span> },
-    { key: 'halaqahName', label: 'الحلقة', className: 'hidden lg:table-cell', render: (r) => r.halaqahName ?? '—' },
-    { key: 'levelName', label: 'المستوى', className: 'hidden lg:table-cell', render: (r) => r.levelName ?? '—' },
-    { key: 'sessionsCount', label: 'الجلسات' },
-    { key: 'ayahsSum', label: 'مجموع الآيات' },
-    { key: 'mistakesSum', label: 'الأخطاء' },
+    { key: 'studentCode', label: tr('الرقم'), className: 'font-mono', render: (r) => <span dir="ltr">{r.studentCode}</span> },
+    { key: 'halaqahName', label: tr('الحلقة'), className: 'hidden lg:table-cell', render: (r) => r.halaqahName ?? '—' },
+    { key: 'levelName', label: tr('المستوى'), className: 'hidden lg:table-cell', render: (r) => r.levelName ?? '—' },
+    { key: 'sessionsCount', label: tr('الجلسات') },
+    { key: 'ayahsSum', label: tr('مجموع الآيات') },
+    { key: 'mistakesSum', label: tr('الأخطاء') },
   ];
 
   const mosqueColumns: Column<MosqueReportRow>[] = [
-    { key: 'mosqueName', label: 'المسجد', render: (r) => <span className="font-medium">{r.mosqueName}</span> },
-    { key: 'complexName', label: 'المجمع', className: 'hidden lg:table-cell' },
-    { key: 'students', label: 'الطلاب' },
-    { key: 'halaqat', label: 'الحلقات', className: 'hidden sm:table-cell' },
-    { key: 'sessions', label: 'الجلسات' },
-    { key: 'ayahs', label: 'الآيات', className: 'hidden lg:table-cell' },
-    { key: 'attendanceRate', label: 'نسبة الحضور', render: (r) => r.attendanceRate !== null ? `${r.attendanceRate}%` : '—' },
-    { key: 'examsCount', label: 'الاختبارات', className: 'hidden sm:table-cell' },
-    { key: 'examAvg', label: 'متوسط الاختبارات', render: (r) => r.examAvg !== null ? r.examAvg : '—' },
+    { key: 'mosqueName', label: tr('المسجد'), render: (r) => <span className="font-medium">{r.mosqueName}</span> },
+    { key: 'complexName', label: tr('المجمع'), className: 'hidden lg:table-cell' },
+    { key: 'students', label: tr('الطلاب') },
+    { key: 'halaqat', label: tr('الحلقات'), className: 'hidden sm:table-cell' },
+    { key: 'sessions', label: tr('الجلسات') },
+    { key: 'ayahs', label: tr('الآيات'), className: 'hidden lg:table-cell' },
+    { key: 'attendanceRate', label: tr('نسبة الحضور'), render: (r) => r.attendanceRate !== null ? `${r.attendanceRate}%` : '—' },
+    { key: 'examsCount', label: tr('الاختبارات'), className: 'hidden sm:table-cell' },
+    { key: 'examAvg', label: tr('متوسط الاختبارات'), render: (r) => r.examAvg !== null ? r.examAvg : '—' },
   ];
 
   const attendanceColumns: Column<AttendanceRow>[] = [
-    { key: 'halaqahName', label: 'الحلقة', render: (r) => <span className="font-medium">{r.halaqahName}</span> },
-    { key: 'mosqueName', label: 'المسجد' },
-    { key: 'present', label: 'حاضر' },
-    { key: 'late', label: 'متأخر' },
-    { key: 'absent', label: 'غائب' },
-    { key: 'excused', label: 'بعذر' },
-    { key: 'rate', label: 'النسبة', render: (r) => r.rate !== null ? `${r.rate}%` : '—' },
+    { key: 'halaqahName', label: tr('الحلقة'), render: (r) => <span className="font-medium">{r.halaqahName}</span> },
+    { key: 'mosqueName', label: tr('المسجد') },
+    { key: 'present', label: tr('حاضر') },
+    { key: 'late', label: tr('متأخر') },
+    { key: 'absent', label: tr('غائب') },
+    { key: 'excused', label: tr('بعذر') },
+    { key: 'rate', label: tr('النسبة'), render: (r) => r.rate !== null ? `${r.rate}%` : '—' },
   ];
 
   const gradeTotal = (grades.data ?? []).reduce((s, g) => s + g.count, 0);
@@ -231,20 +234,19 @@ export function ReportsScreen() {
   return (
     <div>
       <PageHeader
-        title="التقارير"
-        subtitle="كل التقارير محسوبة من قاعدة البيانات داخل نطاقك"
+        title={tr("التقارير")}
+        subtitle={tr("كل التقارير محسوبة من قاعدة البيانات داخل نطاقك")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={printCurrent} aria-label="طباعة التقرير الحالي">
-              <Printer className="size-4" aria-hidden /> طباعة التقرير
-            </Button>
-            <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label="من تاريخ" />
-            <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label="إلى تاريخ" />
+            <Button variant="outline" size="sm" onClick={printCurrent} aria-label={tr("طباعة التقرير الحالي")}>
+              <Printer className="size-4" aria-hidden />{' '}{tr("طباعة التقرير")}</Button>
+            <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label={tr("من تاريخ")} />
+            <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label={tr("إلى تاريخ")} />
             {/* قائمة الحلقات تخص تبويب تقدم الطلاب فقط: تقارير الحضور والتقييمات تُحسب خادمياً لكل الحلقات ولا تقبل halaqahId */}
             {tab === 'students' ? (
               <select value={halaqahId} onChange={(e) => { setHalaqahId(e.target.value); setUrl({ page: '1' }); }}
-                className="h-10 rounded-md border border-input bg-background px-2.5 text-sm max-w-40" aria-label="الحلقة">
-                <option value="">كل الحلقات</option>
+                className="h-10 rounded-md border border-input bg-background px-2.5 text-sm max-w-40" aria-label={tr("الحلقة")}>
+                <option value="">{tr("كل الحلقات")}</option>
                 {dropdowns?.halaqat.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
               </select>
             ) : null}
@@ -253,10 +255,10 @@ export function ReportsScreen() {
       />
       <Tabs dir={dir} value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="students">تقدم الطلاب</TabsTrigger>
-          <TabsTrigger value="attendance">الحضور</TabsTrigger>
-          <TabsTrigger value="mosques">مقارنة المساجد</TabsTrigger>
-          <TabsTrigger value="grades">التقييمات</TabsTrigger>
+          <TabsTrigger value="students">{tr("تقدم الطلاب")}</TabsTrigger>
+          <TabsTrigger value="attendance">{tr("الحضور")}</TabsTrigger>
+          <TabsTrigger value="mosques">{tr("مقارنة المساجد")}</TabsTrigger>
+          <TabsTrigger value="grades">{tr("التقييمات")}</TabsTrigger>
         </TabsList>
         <TabsContent value="students">
           <DataTable
@@ -267,9 +269,9 @@ export function ReportsScreen() {
             loading={students.isLoading}
             error={students.error as Error | null}
             onRetry={() => students.refetch()}
-            emptyMessage="لا توجد بيانات في الفترة المحددة"
+            emptyMessage={tr("لا توجد بيانات في الفترة المحددة")}
             onRowClick={(r) => setViewingStudentId(r.studentId)}
-            rowTitle={(r) => `عرض بيانات ${r.name}`}
+            rowTitle={(r) => tr("عرض بيانات {v0}", { v0: r.name })}
           />
         </TabsContent>
         <TabsContent value="attendance">
@@ -281,7 +283,7 @@ export function ReportsScreen() {
             loading={attendance.isLoading}
             error={attendance.error as Error | null}
             onRetry={() => attendance.refetch()}
-            emptyMessage="لا توجد سجلات حضور في الفترة"
+            emptyMessage={tr("لا توجد سجلات حضور في الفترة")}
           />
         </TabsContent>
         <TabsContent value="mosques">
@@ -293,14 +295,14 @@ export function ReportsScreen() {
             loading={mosques.isLoading}
             error={mosques.error as Error | null}
             onRetry={() => mosques.refetch()}
-            emptyMessage="لا توجد مساجد ضمن نطاقك لعرض المقارنة"
+            emptyMessage={tr("لا توجد مساجد ضمن نطاقك لعرض المقارنة")}
           />
         </TabsContent>
         <TabsContent value="grades">
           <div className="glass rounded-lg border max-w-xl">
-            <h2 className="font-semibold px-4 py-3 border-b">توزيع التقييمات ({gradeTotal} جلسة)</h2>
+            <h2 className="font-semibold px-4 py-3 border-b">{tr("توزيع التقييمات (")}{gradeTotal}{' '}{tr("جلسة)")}</h2>
             {(grades.data ?? []).length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد جلسات مقيّمة في الفترة.</p>
+              <p className="px-4 py-6 text-sm text-muted-foreground">{tr("لا توجد جلسات مقيّمة في الفترة.")}</p>
             ) : (
               <ul className="divide-y">
                 {(grades.data ?? []).map((g) => (
@@ -355,19 +357,19 @@ export function ExportButtons({ halaqahId, from, to }: { halaqahId?: string; fro
   return (
     <div className="flex flex-wrap gap-2">
       <a href={`/api/export?entity=students${p ? `&${p}` : ''}`} download>
-        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> الطلاب CSV</Button>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden />{' '}{tr("الطلاب CSV")}</Button>
       </a>
       <a href={`/api/export?entity=sessions${p ? `&${p}` : ''}`} download>
-        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> الجلسات CSV</Button>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden />{' '}{tr("الجلسات CSV")}</Button>
       </a>
       <a href={`/api/export?entity=attendance${p ? `&${p}` : ''}`} download>
-        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> الحضور CSV</Button>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden />{' '}{tr("الحضور CSV")}</Button>
       </a>
       <a href={`/api/export?entity=teachers${p ? `&${p}` : ''}`} download>
-        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> المعلمون CSV</Button>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden />{' '}{tr("المعلمون CSV")}</Button>
       </a>
       <a href={`/api/export?entity=exam-results${p ? `&${p}` : ''}`} download>
-        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> نتائج الاختبارات CSV</Button>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden />{' '}{tr("نتائج الاختبارات CSV")}</Button>
       </a>
     </div>
   );

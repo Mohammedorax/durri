@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/i18n';
 
 // شاشة سجل التدقيق والأحداث الأمنية — قراءة فقط
 import { useState } from 'react';
@@ -26,20 +27,20 @@ export function AuditScreen() {
   });
 
   const columns: Column<AuditRow>[] = [
-    { key: 'createdAt', label: 'الوقت', render: (r) => <span className="text-xs whitespace-nowrap">{dateTimeAr(r.createdAt)}</span> },
+    { key: 'createdAt', label: tr('الوقت'), render: (r) => <span className="text-xs whitespace-nowrap">{dateTimeAr(r.createdAt)}</span> },
     {
-      key: 'kind', label: 'النوع',
-      render: (r) => r.kind === 'SECURITY' ? <StatusBadge variant="warn">أمني</StatusBadge> : <StatusBadge variant="muted">إداري</StatusBadge>,
+      key: 'kind', label: tr('النوع'),
+      render: (r) => r.kind === 'SECURITY' ? <StatusBadge variant="warn">{tr("أمني")}</StatusBadge> : <StatusBadge variant="muted">{tr("إداري")}</StatusBadge>,
     },
-    { key: 'actorName', label: 'الفاعل', render: (r) => r.actorName ?? '—' },
-    { key: 'action', label: 'الإجراء', className: 'font-mono', render: (r) => <span dir="ltr" className="text-xs">{r.action}</span> },
-    { key: 'summary', label: 'الملخص' },
+    { key: 'actorName', label: tr('الفاعل'), render: (r) => r.actorName ?? '—' },
+    { key: 'action', label: tr('الإجراء'), className: 'font-mono', render: (r) => <span dir="ltr" className="text-xs">{r.action}</span> },
+    { key: 'summary', label: tr('الملخص') },
     { key: 'ip', label: 'IP', render: (r) => <span dir="ltr" className="text-xs">{r.ip ?? '—'}</span> },
   ];
 
   return (
     <div>
-      <PageHeader title="سجل التدقيق" subtitle="سجل غير قابل للتعديل من الواجهة — يوثّق التعديلات الإدارية والأحداث الأمنية" />
+      <PageHeader title={tr("سجل التدقيق")} subtitle={tr("سجل غير قابل للتعديل من الواجهة — يوثّق التعديلات الإدارية والأحداث الأمنية")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -48,15 +49,15 @@ export function AuditScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="السجل فارغ"
+        emptyMessage={tr("السجل فارغ")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث في الملخص أو الفاعل" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث في الملخص أو الفاعل")} />
             <select value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="النوع">
-              <option value="">الكل</option>
-              <option value="AUDIT">إداري</option>
-              <option value="SECURITY">أمني</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("النوع")}>
+              <option value="">{tr("الكل")}</option>
+              <option value="AUDIT">{tr("إداري")}</option>
+              <option value="SECURITY">{tr("أمني")}</option>
             </select>
           </div>
         }

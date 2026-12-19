@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useLang } from '@/lib/i18n';
+import { useLang, tr, uiDir } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useAuthStore } from '@/lib/store';
@@ -30,11 +30,11 @@ export function OrgScreen() {
 
   return (
     <div>
-      <PageHeader title="الهيكل التنظيمي" subtitle="إدارة المجمعات والمساجد المرتبطة بها" />
+      <PageHeader title={tr("الهيكل التنظيمي")} subtitle={tr("إدارة المجمعات والمساجد المرتبطة بها")} />
       <Tabs dir={dir} defaultValue="mosques">
         <TabsList>
-          <TabsTrigger value="mosques">المساجد</TabsTrigger>
-          {globalScope ? <TabsTrigger value="complexes">المجمعات</TabsTrigger> : null}
+          <TabsTrigger value="mosques">{tr("المساجد")}</TabsTrigger>
+          {globalScope ? <TabsTrigger value="complexes">{tr("المجمعات")}</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="mosques">
           <MosquesTab canManage={canManageMosques} />
@@ -64,17 +64,17 @@ function ComplexesTab({ canManage }: { canManage: boolean }) {
   const save = useMutation({
     mutationFn: (input: { name: string; code: string; address: string; phone: string } & { id?: string }) =>
       input.id ? api(`/api/complexes/${input.id}`, { method: 'PATCH', body: input }) : api('/api/complexes', { method: 'POST', body: input }),
-    onSuccess: () => { toast.success('تم حفظ المجمع'); setEditing(null); qc.invalidateQueries({ queryKey: ['complexes'] }); qc.invalidateQueries({ queryKey: ['dropdowns'] }); },
+    onSuccess: () => { toast.success(tr('تم حفظ المجمع')); setEditing(null); qc.invalidateQueries({ queryKey: ['complexes'] }); qc.invalidateQueries({ queryKey: ['dropdowns'] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const archive = async (row: Complex, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة المجمع' : 'استرجاع المجمع',
-      target ? `سيتم أرشفة «${row.name}» — السجل يبقى في قاعدة البيانات ويمكن استرجاعه لاحقاً. لا يمكن الأرشفة قبل أرشفة مساجده.` : `سيتم استرجاع «${row.name}».`);
+    const ok = await confirm(target ? tr('أرشفة المجمع') : tr('استرجاع المجمع'),
+      target ? tr("سيتم أرشفة «{v0}» — السجل يبقى في قاعدة البيانات ويمكن استرجاعه لاحقاً. لا يمكن الأرشفة قبل أرشفة مساجده.", { v0: row.name }) : tr("سيتم استرجاع «{v0}».", { v0: row.name }));
     if (!ok) return;
     try {
       await api(`/api/complexes/${row.id}/archive`, { method: 'POST', body: { archive: target } });
-      toast.success(target ? 'تمت الأرشفة' : 'تم الاسترجاع');
+      toast.success(target ? tr('تمت الأرشفة') : tr('تم الاسترجاع'));
       qc.invalidateQueries({ queryKey: ['complexes'] });
       // اسم المجمع يظهر في قوائم الاختيار (المساجد والمعلمون والطلاب) — بطّل الكاش المشترك
       qc.invalidateQueries({ queryKey: ['dropdowns'] });
@@ -82,29 +82,29 @@ function ComplexesTab({ canManage }: { canManage: boolean }) {
   };
 
   const columns: Column<Complex>[] = [
-    { key: 'name', label: 'اسم المجمع', sortable: true },
-    { key: 'code', label: 'الرمز', sortable: true, className: 'font-mono' },
-    { key: 'mosquesCount', label: 'المساجد' },
-    { key: 'phone', label: 'الهاتف' },
+    { key: 'name', label: tr('اسم المجمع'), sortable: true },
+    { key: 'code', label: tr('الرمز'), sortable: true, className: 'font-mono' },
+    { key: 'mosquesCount', label: tr('المساجد') },
+    { key: 'phone', label: tr('الهاتف') },
     {
-      key: 'status', label: 'الحالة',
-      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">نشط</span> : <span className="text-xs text-warn-ink">موقوف</span>,
+      key: 'status', label: tr('الحالة'),
+      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">{tr("نشط")}</span> : <span className="text-xs text-warn-ink">{tr("موقوف")}</span>,
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => (
         <div className="flex gap-1">
           {canManage && !r.archivedAt ? (
             <>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}>
                 <Pencil className="size-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={`أرشفة ${r.name}`}>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.name })}>
                 <Archive className="size-4" />
               </Button>
             </>
           ) : canManage && r.archivedAt ? (
-            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={`استرجاع ${r.name}`}>
+            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.name })}>
               <ArchiveRestore className="size-4" />
             </Button>
           ) : null}
@@ -125,14 +125,13 @@ function ComplexesTab({ canManage }: { canManage: boolean }) {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا توجد مجمعات — أضف أول مجمع"
+        emptyMessage={tr("لا توجد مجمعات — أضف أول مجمع")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالاسم أو الرمز" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث بالاسم أو الرمز")} />
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setEditing({})}>
-                <Plus className="size-4" aria-hidden /> مجمع جديد
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("مجمع جديد")}</Button>
             ) : null}
           </div>
         }
@@ -163,30 +162,30 @@ function ComplexDialog({ open, value, onClose, onSubmit, busy }: {
   }
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{value?.id ? 'تعديل مجمع' : 'مجمع جديد'}</DialogTitle>
+          <DialogTitle>{value?.id ? tr('تعديل مجمع') : tr('مجمع جديد')}</DialogTitle>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ name, code, address, phone }); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="c-name">اسم المجمع</Label>
+            <Label htmlFor="c-name">{tr("اسم المجمع")}</Label>
             <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="c-code">الرمز</Label>
+            <Label htmlFor="c-code">{tr("الرمز")}</Label>
             <Input id="c-code" value={code} onChange={(e) => setCode(e.target.value)} required dir="ltr" className="text-left" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="c-address">العنوان (اختياري)</Label>
+            <Label htmlFor="c-address">{tr("العنوان (اختياري)")}</Label>
             <Textarea id="c-address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="c-phone">الهاتف (اختياري)</Label>
+            <Label htmlFor="c-phone">{tr("الهاتف (اختياري)")}</Label>
             <Input id="c-phone" value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" className="text-left" />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={busy}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={busy}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -214,39 +213,39 @@ function MosquesTab({ canManage }: { canManage: boolean }) {
   const save = useMutation({
     mutationFn: (input: { complexId: string; name: string; address: string } & { id?: string }) =>
       input.id ? api(`/api/mosques/${input.id}`, { method: 'PATCH', body: input }) : api('/api/mosques', { method: 'POST', body: input }),
-    onSuccess: () => { toast.success('تم حفظ المسجد'); setEditing(null); qc.invalidateQueries({ queryKey: ['mosques'] }); qc.invalidateQueries({ queryKey: ['dropdowns'] }); },
+    onSuccess: () => { toast.success(tr('تم حفظ المسجد')); setEditing(null); qc.invalidateQueries({ queryKey: ['mosques'] }); qc.invalidateQueries({ queryKey: ['dropdowns'] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const archive = async (row: Mosque, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة المسجد' : 'استرجاع المسجد',
-      target ? `سيتم أرشفة «${row.name}» — لا يمكن الأرشفة إذا كانت به حلقات أو طلاب نشطون.` : `سيتم استرجاع «${row.name}».`);
+    const ok = await confirm(target ? tr('أرشفة المسجد') : tr('استرجاع المسجد'),
+      target ? tr("سيتم أرشفة «{v0}» — لا يمكن الأرشفة إذا كانت به حلقات أو طلاب نشطون.", { v0: row.name }) : tr("سيتم استرجاع «{v0}».", { v0: row.name }));
     if (!ok) return;
     try {
       await api(`/api/mosques/${row.id}/archive`, { method: 'POST', body: { archive: target } });
-      toast.success(target ? 'تمت الأرشفة' : 'تم الاسترجاع');
+      toast.success(target ? tr('تمت الأرشفة') : tr('تم الاسترجاع'));
       qc.invalidateQueries({ queryKey: ['mosques'] });
     } catch (e) { toast.error((e as Error).message); }
   };
 
   const columns: Column<Mosque>[] = [
-    { key: 'name', label: 'اسم المسجد', sortable: true },
-    { key: 'complexName', label: 'المجمع' },
-    { key: 'halaqatCount', label: 'الحلقات' },
-    { key: 'studentsCount', label: 'الطلاب' },
+    { key: 'name', label: tr('اسم المسجد'), sortable: true },
+    { key: 'complexName', label: tr('المجمع') },
+    { key: 'halaqatCount', label: tr('الحلقات') },
+    { key: 'studentsCount', label: tr('الطلاب') },
     {
-      key: 'status', label: 'الحالة',
-      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">نشط</span> : <span className="text-xs text-warn-ink">موقوف</span>,
+      key: 'status', label: tr('الحالة'),
+      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">{tr("نشط")}</span> : <span className="text-xs text-warn-ink">{tr("موقوف")}</span>,
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => canManage && !r.archivedAt ? (
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={`أرشفة ${r.name}`}><Archive className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
         </div>
       ) : r.archivedAt && canManage ? (
-        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={`استرجاع ${r.name}`}><ArchiveRestore className="size-4" /></Button>
+        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.name })}><ArchiveRestore className="size-4" /></Button>
       ) : null,
     },
   ];
@@ -262,14 +261,13 @@ function MosquesTab({ canManage }: { canManage: boolean }) {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا توجد مساجد — أضف أول مسجد"
+        emptyMessage={tr("لا توجد مساجد — أضف أول مسجد")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث باسم المسجد" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث باسم المسجد")} />
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setEditing({})}>
-                <Plus className="size-4" aria-hidden /> مسجد جديد
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("مسجد جديد")}</Button>
             ) : null}
           </div>
         }
@@ -299,24 +297,24 @@ function MosqueDialog({ open, value, complexes, onClose, onSubmit, busy }: {
   }
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{value?.id ? 'تعديل مسجد' : 'مسجد جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{value?.id ? tr('تعديل مسجد') : tr('مسجد جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ complexId, name, address }); }}>
-          <SelectField id="m-complex" label="المجمع" value={complexId} onChange={setComplexId} required>
-            <option value="">اختر المجمع</option>
+          <SelectField id="m-complex" label={tr("المجمع")} value={complexId} onChange={setComplexId} required>
+            <option value="">{tr("اختر المجمع")}</option>
             {complexes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </SelectField>
           <div className="space-y-1.5">
-            <Label htmlFor="m-name">اسم المسجد</Label>
+            <Label htmlFor="m-name">{tr("اسم المسجد")}</Label>
             <Input id="m-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="m-address">العنوان (اختياري)</Label>
+            <Label htmlFor="m-address">{tr("العنوان (اختياري)")}</Label>
             <Textarea id="m-address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={busy || !complexId}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={busy || !complexId}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

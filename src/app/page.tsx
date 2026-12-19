@@ -12,7 +12,7 @@ import { PortalApp } from '@/components/screens/portal';
 import { ScreenBoundary } from '@/components/error-boundary';
 import { CommandPalette } from '@/components/command-palette';
 import { NotificationsBell } from '@/components/notifications';
-import { LangProvider, useLang } from '@/lib/i18n';
+import { LangProvider, useLang, tr } from '@/lib/i18n';
 import { NAV, NAV_GROUPS, pushRecentNav, scopeShort, type NavItem } from '@/lib/nav';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -26,7 +26,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 // الشاشات الثقيلة (رسوم، محررات قوالب، جداول تقارير…) تُحمَّل عند الحاجة فقط — شاشة الدخول لا تدفع ثمن حزمها
 function ScreenLoading() {
   return (
-    <div className="flex min-h-48 items-center justify-center" role="status" aria-label="جارٍ تحميل الشاشة">
+    <div className="flex min-h-48 items-center justify-center" role="status" aria-label={tr("جارٍ تحميل الشاشة")}>
       <div className="size-7 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden />
     </div>
   );
@@ -67,11 +67,17 @@ function goTo(hash: string) {
   window.location.hash = hash;
 }
 
+/** يعيد رندر الشجرة كلها عند تبديل اللغة: النصوص تمر عبر tr() وتقرأ اللغة الحية أثناء الرندر */
+function AppWithLang() {
+  useLang();
+  return <App />;
+}
+
 export default function Home() {
   return (
     <QueryClientProvider client={queryClient}>
       <LangProvider>
-        <App />
+        <AppWithLang />
       </LangProvider>
     </QueryClientProvider>
   );
@@ -111,7 +117,7 @@ function App() {
         // 401 = لا جلسة (طبيعي) فنعرض الدخول. أي خطأ آخر = شبكة/خادم: إعادة محاولة
         // بدل طرد المستخدم إلى شاشة دخول لا تنفع — كانت كل الأخطاء تُخرج المستخدم كأن جلسته انتهت
         if (e instanceof ApiError && e.status === 401) logout();
-        else setBootError(errorMessage(e, 'تعذر الاتصال بالخادم'));
+        else setBootError(errorMessage(e, tr('تعذر الاتصال بالخادم')));
         setReady(true);
       });
   }, [setSession, setReady, logout]);
@@ -148,10 +154,10 @@ function BootError({ message, onRetry }: { message: string; onRetry: () => void 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md rounded-lg border border-destructive/30 bg-destructive/5 p-6 text-center">
-        <h1 className="font-display text-xl font-bold">تعذر تحميل الجلسة</h1>
+        <h1 className="font-display text-xl font-bold">{tr("تعذر تحميل الجلسة")}</h1>
         <p className="mt-2 text-sm text-destructive">{message}</p>
-        <p className="mt-1 text-xs text-muted-foreground">بياناتك محفوظة على الخادم — أعد المحاولة عندما يعود الاتصال.</p>
-        <Button className="mt-4" onClick={onRetry}>إعادة المحاولة</Button>
+        <p className="mt-1 text-xs text-muted-foreground">{tr("بياناتك محفوظة على الخادم — أعد المحاولة عندما يعود الاتصال.")}</p>
+        <Button className="mt-4" onClick={onRetry}>{tr("إعادة المحاولة")}</Button>
       </div>
     </div>
   );
@@ -176,7 +182,7 @@ function Shell({ route }: { route: string }) {
     const onExpired = () => {
       useAuthStore.getState().logout();
       queryClient.clear();
-      toast.error(SESSION_EXPIRED_MESSAGE, { id: 'qh-session-expired' });
+      toast.error(tr(SESSION_EXPIRED_MESSAGE), { id: 'qh-session-expired' });
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
@@ -250,7 +256,7 @@ function Shell({ route }: { route: string }) {
       // بيانات نطاق آخر حتى ينتهي الاستعلام الجديد — وتصفير الشاشة إلى اللوحة لأن الشاشة
       // الحالية قد لا تكون متاحة في النطاق الجديد
       queryClient.clear();
-      toast.success('تم تبديل النطاق النشط');
+      toast.success(tr('تم تبديل النطاق النشط'));
       if (currentKey !== 'dashboard') goTo('#/dashboard');
     } catch (e) { toast.error(errorMessage(e)); }
     finally { switching.current = false; }
@@ -258,7 +264,7 @@ function Shell({ route }: { route: string }) {
 
   const { lang, dir, t } = useLang();
   const activeNav = NAV.find((n) => n.key === currentKey);
-  const activeLabel = activeNav ? (lang === 'en' && activeNav.labelEn ? activeNav.labelEn : activeNav.label) : 'اللوحة';
+  const activeLabel = activeNav ? (lang === 'en' && activeNav.labelEn ? activeNav.labelEn : activeNav.label) : tr('اللوحة');
 
   // المظهر: المنطق كله في lib/theme.ts (مصدر الحقيقة) — لا حالة ولا localStorage هنا
   return (
@@ -277,22 +283,22 @@ function Shell({ route }: { route: string }) {
           <div className="md:hidden">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="القائمة" aria-expanded={menuOpen}>
+                <Button variant="ghost" size="icon" aria-label={tr("القائمة")} aria-expanded={menuOpen}>
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side={dir === 'rtl' ? 'right' : 'left'} dir={dir} className="glass-panel w-72 overflow-y-auto overscroll-contain flex flex-col">
                 <SheetTitle className="flex items-center gap-2">
                   {session.identity?.logoUrl ? (
-                    <img src={session.identity.logoUrl} alt="شعار المجمع" className="size-6 rounded-md border bg-white object-contain" />
+                    <img src={session.identity.logoUrl} alt={tr("شعار المجمع")} className="size-6 rounded-md border bg-white object-contain" />
                   ) : (
                     <BookOpen className="size-5 text-brand" aria-hidden />
                   )}
-                  {session.identity?.organizationName || 'دُرِّي'}
+                  {session.identity?.organizationName || tr('دُرِّي')}
                 </SheetTitle>
                 {/* سطر النطاق: أين أنت الآن — يوازن breadcrumb الترويسة على الجوال */}
                 {session.identity?.organizationName ? (
-                  <p className="text-xs text-muted-foreground">النطاق النشط: {scopeShort(session.assignments.find((a) => a.id === session.activeAssignmentId) ?? session.assignments[0])}</p>
+                  <p className="text-xs text-muted-foreground">{tr("النطاق النشط:")}{' '}{scopeShort(session.assignments.find((a) => a.id === session.activeAssignmentId) ?? session.assignments[0])}</p>
                 ) : null}
                 <NavList items={items} currentKey={currentKey} onNavigate={() => setMenuOpen(false)} />
                 {/* ذيل اللوحة: مسارا الحساب متاحان بدون الغرق في قائمة الحساب العلوية */}
@@ -312,14 +318,14 @@ function Shell({ route }: { route: string }) {
 
           <a href="#/dashboard" className="flex h-10 items-center gap-2 font-bold text-sm md:text-base">
             {session.identity?.logoUrl ? (
-              <img src={session.identity.logoUrl} alt="شعار المجمع" className="size-8 rounded-lg border bg-white object-contain p-0.5" />
+              <img src={session.identity.logoUrl} alt={tr("شعار المجمع")} className="size-8 rounded-lg border bg-white object-contain p-0.5" />
             ) : (
               <span className="flex size-8 items-center justify-center rounded-lg bg-brand-soft">
                 <BookOpen className="size-5 text-brand" aria-hidden />
               </span>
             )}
-            <span className="hidden sm:inline">{session.identity?.organizationName || 'منصة إدارة التحفيظ'}</span>
-            <span className="sm:hidden">{session.identity?.organizationName ? session.identity.organizationName.slice(0, 12) : 'التحفيظ'}</span>
+            <span className="hidden sm:inline">{session.identity?.organizationName || tr('منصة إدارة التحفيظ')}</span>
+            <span className="sm:hidden">{session.identity?.organizationName ? session.identity.organizationName.slice(0, 12) : tr('التحفيظ')}</span>
           </a>
 
           <span className="hidden md:inline text-sm text-muted-foreground">/ {activeLabel}</span>
@@ -328,7 +334,7 @@ function Shell({ route }: { route: string }) {
             {/* لوحة الأوامر: كل المنصة على بعد Ctrl+K — الزر يذكّر بالاختصار ويخدم من لا يعرفه */}
             <Button variant="outline" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setPaletteOpen(true)}>
               <Search className="size-4" aria-hidden />
-              <span className="sr-only">فتح لوحة الأوامر — </span>
+              <span className="sr-only">{tr("فتح لوحة الأوامر —")}{' '}</span>
               <span className="hidden lg:inline text-xs">{t('header.quickSearch')}</span>
               <kbd className="hidden md:inline-flex h-5 items-center rounded border bg-muted px-1.5 font-mono text-[11px]" dir="ltr">Ctrl K</kbd>
             </Button>
@@ -340,11 +346,11 @@ function Shell({ route }: { route: string }) {
             {session.assignments.length > 1 ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="max-w-44 gap-1" aria-label="تبديل النطاق النشط">
+                  <Button variant="outline" size="sm" className="max-w-44 gap-1" aria-label={tr("تبديل النطاق النشط")}>
                     <span className="truncate">
                       {session.assignments.find((a) => a.id === session.activeAssignmentId)
                         ? scopeShort(session.assignments.find((a) => a.id === session.activeAssignmentId)!)
-                        : 'نطاق'}
+                        : tr('نطاق')}
                     </span>
                     <ChevronDown className="size-4 shrink-0" aria-hidden />
                   </Button>
@@ -365,7 +371,7 @@ function Shell({ route }: { route: string }) {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1" aria-label="قائمة الحساب">
+                <Button variant="ghost" size="sm" className="gap-1" aria-label={tr("قائمة الحساب")}>
                   <span className="size-7 rounded-full bg-gradient-to-bl from-brand to-brand-strong text-white flex items-center justify-center text-xs font-bold shadow-sm">
                     {session.user.name.slice(0, 1)}
                   </span>
@@ -399,11 +405,11 @@ function Shell({ route }: { route: string }) {
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label={rail ? 'توسيع القائمة الجانبية' : 'تصغير القائمة الجانبية'} aria-pressed={rail} onClick={toggleRail}>
+                    <Button variant="ghost" size="icon" aria-label={rail ? tr('توسيع القائمة الجانبية') : tr('تصغير القائمة الجانبية')} aria-pressed={rail} onClick={toggleRail}>
                       {rail ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side={dir === 'rtl' ? 'left' : 'right'}>{rail ? 'توسيع القائمة' : 'تصغير القائمة'}</TooltipContent>
+                  <TooltipContent side={dir === 'rtl' ? 'left' : 'right'}>{rail ? tr('توسيع القائمة') : tr('تصغير القائمة')}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </div>
@@ -435,8 +441,8 @@ function Shell({ route }: { route: string }) {
           if (active) active.focus({ preventScroll: true });
           else e.currentTarget.blur();
         }}
-        aria-label="العودة إلى أعلى الصفحة"
-        title="العودة إلى الأعلى"
+        aria-label={tr("العودة إلى أعلى الصفحة")}
+        title={tr("العودة إلى الأعلى")}
         tabIndex={showTop ? 0 : -1}
         aria-hidden={!showTop}
         style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
@@ -501,7 +507,7 @@ function NavList({ items, currentKey, rail = false, onNavigate }: { items: NavIt
 
   return (
     <TooltipProvider delayDuration={200}>
-      <nav ref={navRef} aria-label="التنقل الرئيسي" className="space-y-1">
+      <nav ref={navRef} aria-label={tr("التنقل الرئيسي")} className="space-y-1">
         {visible.map(({ group, groupItems }, idx) => {
           // وضع القضيب: بلا رؤوس أقسام — خط زخرفي قصير يفصل الأقسام والأيقونات تتكلم
           if (rail) {
@@ -592,10 +598,10 @@ function LangToggle() {
   const { lang, setLang } = useLang();
   return (
     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-      title="Switch language / تغيير اللغة">
+      title={tr("Switch language / تغيير اللغة")}>
       <Languages className="size-4" aria-hidden />
-      <span className="sr-only">{lang === 'ar' ? 'تبديل اللغة إلى الإنجليزية' : 'Switch language to Arabic'}</span>
-      <span className="hidden lg:inline text-xs">{lang === 'ar' ? 'English' : 'العربية'}</span>
+      <span className="sr-only">{lang === 'ar' ? tr('تبديل اللغة إلى الإنجليزية') : 'Switch language to Arabic'}</span>
+      <span className="hidden lg:inline text-xs">{lang === 'ar' ? 'English' : tr('العربية')}</span>
     </Button>
   );
 }
@@ -639,9 +645,9 @@ function Denied() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
       <ShieldCheck className="size-10 text-muted-foreground" aria-hidden />
-      <h1 className="font-display text-lg font-bold">لا تملك صلاحية الوصول لهذه الشاشة</h1>
-      <p className="text-sm text-muted-foreground max-w-sm">التحقق يتم على الخادم أيضاً — هذه الشاشة غير متاحة لدورك الحالي. يمكنك مراجعة شاشة «شرح الصلاحيات».</p>
-      <a href="#/permissions" className="text-sm text-brand underline underline-offset-4">عرض شرح الصلاحيات</a>
+      <h1 className="font-display text-lg font-bold">{tr("لا تملك صلاحية الوصول لهذه الشاشة")}</h1>
+      <p className="text-sm text-muted-foreground max-w-sm">{tr("التحقق يتم على الخادم أيضاً — هذه الشاشة غير متاحة لدورك الحالي. يمكنك مراجعة شاشة «شرح الصلاحيات».")}</p>
+      <a href="#/permissions" className="text-sm text-brand underline underline-offset-4">{tr("عرض شرح الصلاحيات")}</a>
     </div>
   );
 }

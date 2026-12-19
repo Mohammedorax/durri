@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة الطلاب: بحث/فلاتر/ترتيب/ترقيم + إنشاء/تعديل/نقل/أرشفة + حقول مخصصة
 import { useState } from 'react';
@@ -65,37 +66,37 @@ export function StudentsScreen() {
   const invalidate = () => invalidateStudents(qc);
 
   const archive = async (r: StudentRow, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة الطالب' : 'استرجاع الطالب',
-      target ? `سيتم أرشفة «${r.name}» وإخراجه من الحلقة. سجلاته (جلسات/حضور) تبقى محفوظة.` : `سيتم استرجاع «${r.name}».`);
+    const ok = await confirm(target ? tr('أرشفة الطالب') : tr('استرجاع الطالب'),
+      target ? tr("سيتم أرشفة «{v0}» وإخراجه من الحلقة. سجلاته (جلسات/حضور) تبقى محفوظة.", { v0: r.name }) : tr("سيتم استرجاع «{v0}».", { v0: r.name }));
     if (!ok) return;
     try {
       await api(`/api/students/${r.id}/archive`, { method: 'POST', body: { archive: target } });
-      toast.success(target ? 'تمت الأرشفة' : 'تم الاسترجاع');
+      toast.success(target ? tr('تمت الأرشفة') : tr('تم الاسترجاع'));
       invalidate();
     } catch (e) { toast.error((e as Error).message); }
   };
 
   const columns: Column<StudentRow>[] = [
-    { key: 'name', label: 'الاسم', sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'studentCode', label: 'الرقم', sortable: true, className: 'font-mono', render: (r) => <span dir="ltr">{r.studentCode}</span> },
-    { key: 'mosqueName', label: 'المسجد' },
-    { key: 'halaqahName', label: 'الحلقة', render: (r) => <span className="inline-flex items-center gap-2"><ColorDot color={r.halaqahColor} />{r.halaqahName ?? '—'}</span> },
-    { key: 'levelName', label: 'المستوى' },
-    { key: 'gender', label: 'الجنس', render: (r) => r.gender === 'MALE' ? 'ذكر' : r.gender === 'FEMALE' ? 'أنثى' : '—' },
+    { key: 'name', label: tr('الاسم'), sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'studentCode', label: tr('الرقم'), sortable: true, className: 'font-mono', render: (r) => <span dir="ltr">{r.studentCode}</span> },
+    { key: 'mosqueName', label: tr('المسجد') },
+    { key: 'halaqahName', label: tr('الحلقة'), render: (r) => <span className="inline-flex items-center gap-2"><ColorDot color={r.halaqahColor} />{r.halaqahName ?? '—'}</span> },
+    { key: 'levelName', label: tr('المستوى') },
+    { key: 'gender', label: tr('الجنس'), render: (r) => r.gender === 'MALE' ? tr('ذكر') : r.gender === 'FEMALE' ? tr('أنثى') : '—' },
     {
-      key: 'status', label: 'الحالة',
-      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : <span className="text-xs text-brand dark:text-brand-soft">نشط</span>,
+      key: 'status', label: tr('الحالة'),
+      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : <span className="text-xs text-brand dark:text-brand-soft">{tr("نشط")}</span>,
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !r.archivedAt ? (
         <div className="flex gap-1">
           <StudentDetailButton studentId={r.id} name={r.name} onOpen={() => setUrl({ view: r.id })} />
           {canManage ? (
             <>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setTransferring(r)} aria-label={`نقل ${r.name}`}><ArrowLeftRight className="size-4" /></Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={`أرشفة ${r.name}`}><Archive className="size-4" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setTransferring(r)} aria-label={tr("نقل {v0}", { v0: r.name })}><ArrowLeftRight className="size-4" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
             </>
           ) : null}
         </div>
@@ -103,7 +104,7 @@ export function StudentsScreen() {
         <div className="flex gap-1">
           <StudentDetailButton studentId={r.id} name={r.name} onOpen={() => setUrl({ view: r.id })} />
           {canManage ? (
-            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={`استرجاع ${r.name}`}><ArchiveRestore className="size-4" /></Button>
+            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.name })}><ArchiveRestore className="size-4" /></Button>
           ) : null}
         </div>
       ),
@@ -113,7 +114,7 @@ export function StudentsScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="الطلاب" subtitle="سجلات الطلاب داخل نطاقك" />
+      <PageHeader title={tr("الطلاب")} subtitle={tr("سجلات الطلاب داخل نطاقك")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -123,25 +124,24 @@ export function StudentsScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا يوجد طلاب مطابقون"
+        emptyMessage={tr("لا يوجد طلاب مطابقون")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => setUrl({ q: v, page: '1' })} placeholder="بحث بالاسم أو الرقم" />
+            <SearchBar value={q} onChange={(v) => setUrl({ q: v, page: '1' })} placeholder={tr("بحث بالاسم أو الرقم")} />
             <select value={mosqueId} onChange={(e) => setUrl({ mosqueId: e.target.value, halaqahId: '', page: '1' })}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالمسجد">
-              <option value="">كل المساجد</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالمسجد")}>
+              <option value="">{tr("كل المساجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <select value={halaqahId} onChange={(e) => setUrl({ halaqahId: e.target.value, page: '1' })}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالحلقة">
-              <option value="">كل الحلقات</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالحلقة")}>
+              <option value="">{tr("كل الحلقات")}</option>
               {dropdowns?.halaqat.filter((h) => !mosqueId || h.mosqueId === mosqueId).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
             {/* بوابة الصلاحية: زر الإضافة يظهر فقط لمن يملك students:manage — والخادم يفرضها دائماً */}
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-                <Plus className="size-4" aria-hidden /> طالب جديد
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("طالب جديد")}</Button>
             ) : null}
           </div>
         }
@@ -198,7 +198,7 @@ export function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }
         ? api(`/api/students/${student.id}`, { method: 'PATCH', body })
         : api('/api/students', { method: 'POST', body });
     },
-    onSuccess: () => { toast.success('تم الحفظ'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم الحفظ')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -206,41 +206,41 @@ export function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{student ? `تعديل: ${student.name}` : 'طالب جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{student ? tr("تعديل: {v0}", { v0: student.name }) : tr('طالب جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="s-name">الاسم</Label>
+            <Label htmlFor="s-name">{tr("الاسم")}</Label>
             <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SelectField id="s-mosque" label={`المسجد ${student ? '(ثابت — عبر النقل)' : ''}`} value={mosqueId}
+            <SelectField id="s-mosque" label={tr("المسجد {v0}", { v0: student ? tr('(ثابت — عبر النقل)') : '' })} value={mosqueId}
               onChange={(v) => { setMosqueId(v); setHalaqahId(''); }} required={!student} disabled={!!student}>
-              <option value="">اختر المسجد</option>
+              <option value="">{tr("اختر المسجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
             </SelectField>
-            <SelectField id="s-halaqah" label="الحلقة" value={halaqahId} onChange={setHalaqahId}>
-              <option value="">بدون حلقة</option>
+            <SelectField id="s-halaqah" label={tr("الحلقة")} value={halaqahId} onChange={setHalaqahId}>
+              <option value="">{tr("بدون حلقة")}</option>
               {filteredHalaqat.map((h) => <option key={h.id} value={h.id}>{h.name}{h.capacity ? ` (${h.capacity})` : ''}</option>)}
             </SelectField>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SelectField id="s-level" label="المستوى" value={levelId} onChange={setLevelId}>
-              <option value="">بدون مستوى</option>
+            <SelectField id="s-level" label={tr("المستوى")} value={levelId} onChange={setLevelId}>
+              <option value="">{tr("بدون مستوى")}</option>
               {dropdowns?.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </SelectField>
-            <SelectField id="s-gender" label="الجنس" value={gender} onChange={setGender}>
-              <option value="">غير محدد</option>
-              <option value="MALE">ذكر</option>
-              <option value="FEMALE">أنثى</option>
+            <SelectField id="s-gender" label={tr("الجنس")} value={gender} onChange={setGender}>
+              <option value="">{tr("غير محدد")}</option>
+              <option value="MALE">{tr("ذكر")}</option>
+              <option value="FEMALE">{tr("أنثى")}</option>
             </SelectField>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="s-birth">تاريخ الميلاد</Label>
+            <Label htmlFor="s-birth">{tr("تاريخ الميلاد")}</Label>
             <Input id="s-birth" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="s-notes">ملاحظات</Label>
+            <Label htmlFor="s-notes">{tr("ملاحظات")}</Label>
             <Input id="s-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
@@ -252,17 +252,15 @@ export function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }
           {!student ? (
             <div className="rounded-md border p-3 space-y-3">
               <label className="flex items-center gap-2 text-sm font-medium" htmlFor="s-account">
-                <input id="s-account" type="checkbox" checked={withAccount} onChange={(e) => setWithAccount(e.target.checked)} className="size-4" />
-                إنشاء حساب دخول للطالب
-              </label>
+                <input id="s-account" type="checkbox" checked={withAccount} onChange={(e) => setWithAccount(e.target.checked)} className="size-4" />{tr("إنشاء حساب دخول للطالب")}</label>
               {withAccount ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="s-username">اسم المستخدم (إنجليزي)</Label>
+                    <Label htmlFor="s-username">{tr("اسم المستخدم (إنجليزي)")}</Label>
                     <Input id="s-username" dir="ltr" className="text-left" value={username} onChange={(e) => setUsername(e.target.value)} required={withAccount} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="s-password">كلمة المرور</Label>
+                    <Label htmlFor="s-password">{tr("كلمة المرور")}</Label>
                     <PasswordField id="s-password" value={password} onChange={setPassword} required={withAccount} minLength={8} />
                   </div>
                 </div>
@@ -271,8 +269,8 @@ export function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }
           ) : null}
 
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending || (!student && !mosqueId)}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending || (!student && !mosqueId)}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -295,7 +293,7 @@ function CustomFieldsSection({ values, onChange }: {
   const setVal = (k: string, v: CustomFieldValue) => onChange({ ...values, [k]: v });
   return (
     <div className="space-y-3 rounded-md border bg-muted/30 p-3">
-      <p className="text-sm font-medium">حقول إضافية</p>
+      <p className="text-sm font-medium">{tr("حقول إضافية")}</p>
       {defs.map((d) => (
         <div key={d.fieldKey} className="space-y-1">
           <Label htmlFor={`cf-${d.fieldKey}`}>{d.label}{d.required ? ' *' : ''}</Label>
@@ -315,9 +313,7 @@ function CustomFieldsSection({ values, onChange }: {
             // BOOLEAN: مربع اختيار حقيقي يرسل قيمة منطقية (true/false) لا نصاً
             <label className="flex items-center gap-2 text-sm" htmlFor={`cf-${d.fieldKey}`}>
               <input id={`cf-${d.fieldKey}`} type="checkbox" checked={values[d.fieldKey] === true || values[d.fieldKey] === 'true'}
-                onChange={(e) => setVal(d.fieldKey, e.target.checked)} className="size-4" />
-              نعم
-            </label>
+                onChange={(e) => setVal(d.fieldKey, e.target.checked)} className="size-4" />{tr("نعم")}</label>
           )}
         </div>
       ))}
@@ -342,26 +338,26 @@ function TransferDialog({ student, dropdowns, onClose, onSaved }: {
   if (student && key !== student.id) { setMosqueId(student.mosqueId); setHalaqahId(student.halaqahId ?? ''); setKey(student.id); }
   const move = useMutation({
     mutationFn: () => api(`/api/students/${student!.id}/transfer`, { method: 'POST', body: { mosqueId, halaqahId: halaqahId || null } }),
-    onSuccess: () => { toast.success('تم النقل وسُجل التاريخ في سجل الالتحاق'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم النقل وسُجل التاريخ في سجل الالتحاق')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
     <Dialog open={!!student} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-sm max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>نقل: {student?.name}</DialogTitle></DialogHeader>
-        <p className="text-sm text-muted-foreground">سيتم تسجيل الخروج من الحلقة الحالية والالتحاق بالجديدة مع تاريخ الانتقال.</p>
+      <DialogContent dir={uiDir()} className="max-w-sm max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("نقل:")}{' '}{student?.name}</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">{tr("سيتم تسجيل الخروج من الحلقة الحالية والالتحاق بالجديدة مع تاريخ الانتقال.")}</p>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); move.mutate(); }}>
-          <SelectField id="t-mosque" label="المسجد الجديد" value={mosqueId}
+          <SelectField id="t-mosque" label={tr("المسجد الجديد")} value={mosqueId}
             onChange={(v) => { setMosqueId(v); setHalaqahId(''); }}>
             {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
           </SelectField>
-          <SelectField id="t-halaqah" label="الحلقة الجديدة" value={halaqahId} onChange={setHalaqahId}>
-            <option value="">بدون حلقة</option>
+          <SelectField id="t-halaqah" label={tr("الحلقة الجديدة")} value={halaqahId} onChange={setHalaqahId}>
+            <option value="">{tr("بدون حلقة")}</option>
             {dropdowns?.halaqat.filter((h) => h.mosqueId === mosqueId).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
           </SelectField>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={move.isPending}>تنفيذ النقل</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={move.isPending}>{tr("تنفيذ النقل")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,24 +1,29 @@
 'use client';
 
-// أزرار الطباعة: تفاعل متصفح فقط — الصفحة نفسها خادمية للطباعة الرسمية
+// زر طباعة الشهادة: يطبع الصفحة الحالية ويعود لقائمة الشهادات — يتبع لغة المستند (RTL/LTR)
 import Link from 'next/link';
 
-export function PrintButton() {
+export function PrintButton({ backHref = '/#/certificates', backLabel = 'العودة إلى قائمة الشهادات', lang = 'ar' }: {
+  backHref?: string;
+  backLabel?: string;
+  lang?: 'ar' | 'en';
+}) {
+  const en = lang === 'en';
   return (
-    <div className="fixed top-4 left-4 z-50 flex gap-2 print:hidden" dir="rtl">
+    <div className="fixed top-4 start-4 z-50 flex gap-2 print:hidden" dir={en ? 'ltr' : 'rtl'}>
       <button
         type="button"
         onClick={() => window.print()}
         className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-brand-strong"
       >
-        طباعة الشهادة
+        {en ? 'Print certificate' : 'طباعة الشهادة'}
       </button>
-      {/* رجوع إلى قائمة الشهادات: الصفحة بلا هيكل التطبيق فلا تنقل فيها إلا هذا الرابط */}
+      {/* زر العودة للقائمة — يُخفى عند الطباعة لأنه ليس جزءاً من المستند */}
       <Link
-        href="/#/certificates"
+        href={backHref}
         className="rounded-lg bg-background border px-4 py-2 text-sm font-medium shadow-lg hover:bg-muted"
       >
-        رجوع إلى الشهادات
+        {backLabel}
       </Link>
     </div>
   );

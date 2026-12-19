@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/i18n';
 
 // منتقي طالب بالبحث الخادمي: ينهي القوائم المنسدلة ذات المئة خيار الثابتة
 // (pageSize=100 كانت تقص الطلاب بعد المئة وتُبطئ الشاشة) — بحث من حرف واحد، ولوحة منفولة تتجاوز قصّ الحوار
@@ -117,7 +118,7 @@ export function StudentPicker({
               value={text || selected?.name || ''}
               disabled={disabled}
               required={required}
-              placeholder={placeholder ?? 'ابحث بالاسم أو الرقم…'}
+              placeholder={placeholder ?? tr('ابحث بالاسم أو الرقم…')}
               className="ps-9 pe-10"
               onFocus={(e) => { setOpen(true); if (selected && !text) e.currentTarget.select(); }}
               onChange={(e) => {
@@ -132,7 +133,7 @@ export function StudentPicker({
             {selected && !disabled ? (
               <button
                 type="button"
-                aria-label={`إزالة الاختيار: ${selected.name}`}
+                aria-label={tr("إزالة الاختيار: {v0}", { v0: selected.name })}
                 onClick={clear}
                 className="absolute inset-y-0 end-0 flex w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -149,13 +150,13 @@ export function StudentPicker({
           className="w-80 p-0"
         >
           {debounced.length < 1 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">اكتب حرفاً واحداً على الأقل للبحث</p>
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tr("اكتب حرفاً واحداً على الأقل للبحث")}</p>
           ) : results.isFetching && items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">جارٍ البحث…</p>
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tr("جارٍ البحث…")}</p>
           ) : items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">لا نتائج مطابقة</p>
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tr("لا نتائج مطابقة")}</p>
           ) : (
-            <ul id={listId} role="listbox" aria-label="نتائج الطلاب" className="max-h-64 overflow-y-auto p-1">
+            <ul id={listId} role="listbox" aria-label={tr("نتائج الطلاب")} className="max-h-64 overflow-y-auto p-1">
               {items.map((s, i) => (
                 <li
                   key={s.id}

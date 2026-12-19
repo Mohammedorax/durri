@@ -1,4 +1,6 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
+import { getLang } from '@/lib/lang-state';
 
 // شاشة خطط الطلاب: إصدار خطة من قالب لطالب أو لحلقة كاملة، ومتابعة التنفيذ بنداً بنداً
 // كل خطة صورة ثابتة من القالب وقت الإصدار — تعديل القالب لاحقاً لا يغيّرها
@@ -73,47 +75,46 @@ export function StudentPlansScreen() {
   }, { successMessage: null });
 
   const remove = useAction(async (p: PlanListItem) => {
-    const ok = await confirm('حذف الخطة', `سيُحذف نظام «${p.templateName}» للطالب «${p.student.name}» مع كل تسجيلات التنفيذ نهائياً.`, true, 'حذف');
+    const ok = await confirm(tr('حذف الخطة'), tr("سيُحذف نظام «{v0}» للطالب «{v1}» مع كل تسجيلات التنفيذ نهائياً.", { v0: p.templateName, v1: p.student.name }), true, tr('حذف'));
     if (!ok) return CANCELLED;
     await api(`/api/student-plans/${p.id}`, { method: 'DELETE' });
     if (viewingId === p.id) setViewingId(null);
     invalidate();
-  }, { successMessage: 'حُذفت الخطة' });
+  }, { successMessage: tr('حُذفت الخطة') });
 
   const columns: Column<PlanListItem>[] = [
-    { key: 'student', label: 'الطالب', render: (p) => (
+    { key: 'student', label: tr('الطالب'), render: (p) => (
       <span className="font-medium">{p.student.name} <span className="font-mono text-xs text-muted-foreground" dir="ltr">{p.student.studentCode}</span></span>
     ) },
-    { key: 'halaqah', label: 'الحلقة', render: (p) => p.student.halaqah?.name ?? '—' },
-    { key: 'template', label: 'القالب', render: (p) => p.templateName },
-    { key: 'period', label: 'الفترة', render: (p) => (
+    { key: 'halaqah', label: tr('الحلقة'), render: (p) => p.student.halaqah?.name ?? '—' },
+    { key: 'template', label: tr('القالب'), render: (p) => p.templateName },
+    { key: 'period', label: tr('الفترة'), render: (p) => (
       <span className="text-xs">{dateAr(p.startDate)}{p.endDate ? ` ← ${dateAr(p.endDate)}` : ''}</span>
     ) },
-    { key: 'rows', label: 'البنود', className: 'tabular-nums', render: (p) => `${p._count.rows} بنداً` },
-    { key: 'status', label: 'الحالة', render: (p) => (
+    { key: 'rows', label: tr('البنود'), className: 'tabular-nums', render: (p) => tr("{v0} بنداً", { v0: p._count.rows }) },
+    { key: 'status', label: tr('الحالة'), render: (p) => (
       <StatusBadge variant={STUDENT_PLAN_STATUS_VARIANT[p.status] ?? 'muted'}>{STUDENT_PLAN_STATUS_LABELS[p.status] ?? p.status}</StatusBadge>
     ) },
-    { key: 'actions', label: 'إجراءات', render: (p) => (
+    { key: 'actions', label: tr('إجراءات'), render: (p) => (
       <div className="flex gap-1">
         <Button variant="ghost" size="sm" onClick={() => setViewingId(viewingId === p.id ? null : p.id)}>
-          <Eye className="size-4" aria-hidden /> {viewingId === p.id ? 'إخفاء' : 'المتابعة'}
+          <Eye className="size-4" aria-hidden /> {viewingId === p.id ? tr('إخفاء') : tr('المتابعة')}
         </Button>
         {canManage ? (
           <>
             {p.status === 'ACTIVE' ? (
-              <Button variant="ghost" size="sm" onClick={() => setStatusOf.run(p, 'COMPLETED')} disabled={setStatusOf.pending} aria-label={`إكمال خطة ${p.student.name}`}>
-                <CheckCircle2 className="size-4" aria-hidden /> إكمال
-              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setStatusOf.run(p, 'COMPLETED')} disabled={setStatusOf.pending} aria-label={tr("إكمال خطة {v0}", { v0: p.student.name })}>
+                <CheckCircle2 className="size-4" aria-hidden />{' '}{tr("إكمال")}</Button>
             ) : (
               <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setStatusOf.run(p, 'ACTIVE')} disabled={setStatusOf.pending}
-                aria-label={`استرجاع خطة ${p.student.name}`}><ArchiveRestore className="size-4" /></Button>
+                aria-label={tr("استرجاع خطة {v0}", { v0: p.student.name })}><ArchiveRestore className="size-4" /></Button>
             )}
             {p.status !== 'ARCHIVED' ? (
               <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setStatusOf.run(p, 'ARCHIVED')} disabled={setStatusOf.pending}
-                aria-label={`أرشفة خطة ${p.student.name}`}><Archive className="size-4" /></Button>
+                aria-label={tr("أرشفة خطة {v0}", { v0: p.student.name })}><Archive className="size-4" /></Button>
             ) : null}
             <Button variant="ghost" size="icon" className="size-10 p-1 text-destructive" onClick={() => remove.run(p)} disabled={remove.pending}
-              aria-label={`حذف خطة ${p.student.name}`}><Trash2 className="size-4" /></Button>
+              aria-label={tr("حذف خطة {v0}", { v0: p.student.name })}><Trash2 className="size-4" /></Button>
           </>
         ) : null}
       </div>
@@ -124,9 +125,9 @@ export function StudentPlansScreen() {
     <div>
       {element}
       <PageHeader
-        title="خطط الطلاب"
-        subtitle="خطط منظمة صادرة عن قوالب الإدارة — الطالب يسير عليها بنداً بنداً: حفظ ومراجعة وتراكمي، مع تسجيل التنفيذ"
-        actions={canManage ? <Button onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> إصدار خطة من قالب</Button> : null}
+        title={tr("خطط الطلاب")}
+        subtitle={tr("خطط منظمة صادرة عن قوالب الإدارة — الطالب يسير عليها بنداً بنداً: حفظ ومراجعة وتراكمي، مع تسجيل التنفيذ")}
+        actions={canManage ? <Button onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden />{' '}{tr("إصدار خطة من قالب")}</Button> : null}
       />
       <DataTable
         columns={columns}
@@ -136,22 +137,21 @@ export function StudentPlansScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage={q || status ? 'لا خطط مطابقة للفلتر' : 'لا خطط صادرة — أصدر أول خطة من قالب'}
+        emptyMessage={q || status ? tr('لا خطط مطابقة للفلتر') : tr('لا خطط صادرة — أصدر أول خطة من قالب')}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث باسم الطالب أو القالب" />
-            <SelectField id="sp-status" label="" ariaLabel="تصفية حسب حالة الخطة" value={status} onChange={(v) => { setStatus(v); setPage(1); }} className="w-44">
-              <option value="">كل الحالات</option>
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث باسم الطالب أو القالب")} />
+            <SelectField id="sp-status" label="" ariaLabel={tr("تصفية حسب حالة الخطة")} value={status} onChange={(v) => { setStatus(v); setPage(1); }} className="w-44">
+              <option value="">{tr("كل الحالات")}</option>
               {Object.entries(STUDENT_PLAN_STATUS_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </SelectField>
             {/* التوزيع: طباعة خطط كل طلاب الحلقة دفعة واحدة — ورقة لكل طالب تُقطَّع وتوزَّع */}
-            <SelectField id="sp-print-halaqah" label="" ariaLabel="حلقة طباعة خطط الطلاب" value={printHalaqahId} onChange={setPrintHalaqahId} className="w-48">
-              <option value="">توزيع الخطط: اختر حلقة</option>
+            <SelectField id="sp-print-halaqah" label="" ariaLabel={tr("حلقة طباعة خطط الطلاب")} value={printHalaqahId} onChange={setPrintHalaqahId} className="w-48">
+              <option value="">{tr("توزيع الخطط: اختر حلقة")}</option>
               {(dropdowns?.halaqat ?? []).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </SelectField>
-            <Button variant="outline" size="sm" onClick={() => window.open(`/print/plans?halaqahId=${printHalaqahId}`, '_blank')} disabled={!printHalaqahId}>
-              <Printer className="size-4" aria-hidden /> طباعة خطط الحلقة
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.open(`/print/plans?halaqahId=${printHalaqahId}${getLang() === 'en' ? '&lang=en' : ''}`, '_blank')} disabled={!printHalaqahId}>
+              <Printer className="size-4" aria-hidden />{' '}{tr("طباعة خطط الحلقة")}</Button>
           </div>
         }
       />
@@ -179,7 +179,7 @@ function CreatePlanDialog({ open, onClose }: { open: boolean; onClose: () => voi
   });
 
   const create = useAction(async () => {
-    if (!templateId) throw new Error('اختر القالب أولاً');
+    if (!templateId) throw new Error(tr('اختر القالب أولاً'));
     const result = await api<{ createdCount: number; skippedCount: number }>('/api/student-plans', {
       method: 'POST',
       body: {
@@ -191,52 +191,52 @@ function CreatePlanDialog({ open, onClose }: { open: boolean; onClose: () => voi
       },
     });
     toast.success(result.createdCount
-      ? `صدرت ${result.createdCount} خطة${result.skippedCount ? ` وتخطي ${result.skippedCount} لهم خطة نشطة من القالب نفسه` : ''}`
-      : `لا خطط جديدة — الطلاب المستهدفون لديهم خطة نشطة من القالب نفسه`);
+      ? tr("صدرت {v0} خطة{v1}", { v0: result.createdCount, v1: result.skippedCount ? tr(" وتخطي {v0} لهم خطة نشطة من القالب نفسه", { v0: result.skippedCount }) : '' })
+      : tr(`لا خطط جديدة — الطلاب المستهدفون لديهم خطة نشطة من القالب نفسه`));
     onClose();
   });
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-xl">
-        <DialogHeader><DialogTitle>إصدار خطة من قالب</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-xl">
+        <DialogHeader><DialogTitle>{tr("إصدار خطة من قالب")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <SelectField id="sp-template" label="القالب" value={templateId} onChange={setTemplateId} required>
-            <option value="">اختر القالب</option>
+          <SelectField id="sp-template" label={tr("القالب")} value={templateId} onChange={setTemplateId} required>
+            <option value="">{tr("اختر القالب")}</option>
             {(templates.data?.items ?? []).map((t) => (
-              <option key={t.id} value={t.id}>{t.name} — {t._count.rows} بنداً / {t._count.columns} عموداً</option>
+              <option key={t.id} value={t.id}>{t.name} — {t._count.rows}{' '}{tr("بنداً /")}{' '}{t._count.columns}{' '}{tr("عموداً")}</option>
             ))}
           </SelectField>
-          <SelectField id="sp-mode" label="التطبيق على" value={mode} onChange={(v) => setMode(v === 'halaqah' ? 'halaqah' : 'student')}>
-            <option value="student">طالب واحد</option>
-            <option value="halaqah">حلقة كاملة (خطة لكل طالب)</option>
+          <SelectField id="sp-mode" label={tr("التطبيق على")} value={mode} onChange={(v) => setMode(v === 'halaqah' ? 'halaqah' : 'student')}>
+            <option value="student">{tr("طالب واحد")}</option>
+            <option value="halaqah">{tr("حلقة كاملة (خطة لكل طالب)")}</option>
           </SelectField>
           {mode === 'student' ? (
-            <StudentPicker id="sp-student" label="الطالب" value={studentId} onChange={(id) => setStudentId(id)} required />
+            <StudentPicker id="sp-student" label={tr("الطالب")} value={studentId} onChange={(id) => setStudentId(id)} required />
           ) : (
-            <SelectField id="sp-halaqah" label="الحلقة" value={halaqahId} onChange={setHalaqahId} required>
-              <option value="">اختر الحلقة</option>
+            <SelectField id="sp-halaqah" label={tr("الحلقة")} value={halaqahId} onChange={setHalaqahId} required>
+              <option value="">{tr("اختر الحلقة")}</option>
               {(dropdowns?.halaqat ?? []).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </SelectField>
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="sp-start">تاريخ البدء</Label>
+              <Label htmlFor="sp-start">{tr("تاريخ البدء")}</Label>
               <Input id="sp-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sp-end">تاريخ الانتهاء (اختياري)</Label>
+              <Label htmlFor="sp-end">{tr("تاريخ الانتهاء (اختياري)")}</Label>
               <Input id="sp-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="sp-notes">ملاحظات (اختياري)</Label>
-            <Input id="sp-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="توجيهات خاصة بهذه الخطة" />
+            <Label htmlFor="sp-notes">{tr("ملاحظات (اختياري)")}</Label>
+            <Input id="sp-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("توجيهات خاصة بهذه الخطة")} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={() => create.run()} disabled={create.pending}>{create.pending ? 'جارٍ الإصدار…' : 'إصدار'}</Button>
+          <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
+          <Button onClick={() => create.run()} disabled={create.pending}>{create.pending ? tr('جارٍ الإصدار…') : tr('إصدار')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -255,39 +255,38 @@ function PlanDetailPanel({ planId, canManage, onChanged, onClosed }: {
   });
 
   const removeEntry = useAction(async (e: PlanEntryRow) => {
-    const ok = await confirm('حذف التسجيل', `سيُحذف تسجيل التنفيذ بتاريخ ${dateAr(e.date)}.`, true, 'حذف');
+    const ok = await confirm(tr('حذف التسجيل'), tr("سيُحذف تسجيل التنفيذ بتاريخ {v0}.", { v0: dateAr(e.date) }), true, tr('حذف'));
     if (!ok) return CANCELLED;
     await api(`/api/student-plans/${planId}/entries?entryId=${e.id}`, { method: 'DELETE' });
     onChanged();
-  }, { successMessage: 'حُذف التسجيل' });
+  }, { successMessage: tr('حُذف التسجيل') });
 
-  if (detail.isLoading) return <p className="mt-4 text-sm text-muted-foreground">جارٍ تحميل الخطة…</p>;
+  if (detail.isLoading) return <p className="mt-4 text-sm text-muted-foreground">{tr("جارٍ تحميل الخطة…")}</p>;
   if (detail.error) return (
     <div className="mt-4 text-sm">
       <p className="text-destructive">{(detail.error as Error).message}</p>
-      <Button variant="outline" size="sm" onClick={() => detail.refetch()}>إعادة المحاولة</Button>
+      <Button variant="outline" size="sm" onClick={() => detail.refetch()}>{tr("إعادة المحاولة")}</Button>
     </div>
   );
   const plan = detail.data;
   if (!plan) return null;
 
   return (
-    <section aria-label={`متابعة خطة ${plan.templateName}`} className="mt-4 rounded-lg border p-4 space-y-4">
+    <section aria-label={tr("متابعة خطة {v0}", { v0: plan.templateName })} className="mt-4 rounded-lg border p-4 space-y-4">
       {element}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">{plan.templateName}</h3>
           <p className="text-xs text-muted-foreground">
-            {plan.student.name} · {plan.student.halaqah?.name ?? 'بلا حلقة'} · {dateAr(plan.startDate)}{plan.endDate ? ` ← ${dateAr(plan.endDate)}` : ''}
+            {plan.student.name} · {plan.student.halaqah?.name ?? tr('بلا حلقة')} · {dateAr(plan.startDate)}{plan.endDate ? ` ← ${dateAr(plan.endDate)}` : ''}
             {plan.notes ? ` · ${plan.notes}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge variant={STUDENT_PLAN_STATUS_VARIANT[plan.status] ?? 'muted'}>{STUDENT_PLAN_STATUS_LABELS[plan.status] ?? plan.status}</StatusBadge>
-          <Button variant="outline" size="sm" onClick={() => window.open(`/print/plan/${plan.id}`, '_blank')}>
-            <Printer className="size-4" aria-hidden /> طباعة الخطة
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onClosed}>إغلاق</Button>
+          <Button variant="outline" size="sm" onClick={() => window.open(`/print/plan/${plan.id}${getLang() === 'en' ? '?lang=en' : ''}`, '_blank')}>
+            <Printer className="size-4" aria-hidden />{' '}{tr("طباعة الخطة")}</Button>
+          <Button variant="ghost" size="sm" onClick={onClosed}>{tr("إغلاق")}</Button>
         </div>
       </div>
 
@@ -299,20 +298,18 @@ function PlanDetailPanel({ planId, canManage, onChanged, onClosed }: {
                 <p className="text-sm font-medium">
                   <span className="text-muted-foreground tabular-nums">{i + 1}. </span>{r.title}
                   <span className="mr-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{PLAN_TEMPLATE_KIND_LABELS[r.kind] ?? r.kind}</span>
-                  {r.required ? <span className="mr-1 text-xs text-warn-ink">إلزامي</span> : null}
+                  {r.required ? <span className="mr-1 text-xs text-warn-ink">{tr("إلزامي")}</span> : null}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {r.target ? `المقدار: ${r.target} · ` : ''}التكرار: {PLAN_FREQUENCY_LABELS[r.frequency] ?? r.frequency} · {r.entries.length} تسجيل
-                </p>
+                  {r.target ? tr("المقدار: {v0} · ", { v0: r.target }) : ''}{tr("التكرار:")}{' '}{PLAN_FREQUENCY_LABELS[r.frequency] ?? r.frequency} · {r.entries.length}{' '}{tr("تسجيل")}</p>
               </div>
               <div className="flex gap-1">
                 {canManage ? (
                   <Button variant="ghost" size="sm" onClick={() => setExpandedRowId(expandedRowId === r.id ? null : r.id)}>
-                    <Plus className="size-4" aria-hidden /> تسجيل تنفيذ
-                  </Button>
+                    <Plus className="size-4" aria-hidden />{' '}{tr("تسجيل تنفيذ")}</Button>
                 ) : null}
                 <Button variant="ghost" size="icon" className="size-9" onClick={() => setExpandedRowId(expandedRowId === r.id ? null : r.id)}
-                  aria-label={`عرض تسجيلات البند ${i + 1}`}>
+                  aria-label={tr("عرض تسجيلات البند {v0}", { v0: i + 1 })}>
                   {expandedRowId === r.id ? <ChevronDown className="size-4" /> : <ChevronLeft className="size-4" />}
                 </Button>
               </div>
@@ -324,7 +321,7 @@ function PlanDetailPanel({ planId, canManage, onChanged, onClosed }: {
 
             {expandedRowId === r.id ? (
               r.entries.length === 0 ? (
-                <p className="px-3 py-3 text-sm text-muted-foreground border-t">لا تسجيلات تنفيذ بعد.</p>
+                <p className="px-3 py-3 text-sm text-muted-foreground border-t">{tr("لا تسجيلات تنفيذ بعد.")}</p>
               ) : (
                 <ul className="border-t">
                   {r.entries.map((e) => (
@@ -340,7 +337,7 @@ function PlanDetailPanel({ planId, canManage, onChanged, onClosed }: {
                       </div>
                       {canManage ? (
                         <Button variant="ghost" size="icon" className="size-8 p-1 text-destructive" onClick={() => removeEntry.run(e)} disabled={removeEntry.pending}
-                          aria-label={`حذف تسجيل ${dateAr(e.date)}`}><Trash2 className="size-3.5" /></Button>
+                          aria-label={tr("حذف تسجيل {v0}", { v0: dateAr(e.date) })}><Trash2 className="size-3.5" /></Button>
                       ) : null}
                     </li>
                   ))}
@@ -372,14 +369,14 @@ function EntryForm({ plan, row, onSaved }: { plan: PlanDetail; row: PlanRowDetai
     });
     setValues({}); setNote('');
     onSaved();
-  }, { successMessage: 'سُجل التنفيذ' });
+  }, { successMessage: tr('سُجل التنفيذ') });
 
   return (
     <form className="border-t bg-muted/40 p-3 space-y-3"
       onSubmit={(e) => { e.preventDefault(); save.run(); }}>
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor={`entry-date-${row.id}`}>تاريخ التنفيذ</Label>
+          <Label htmlFor={`entry-date-${row.id}`}>{tr("تاريخ التنفيذ")}</Label>
           <Input id={`entry-date-${row.id}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </div>
         {plan.columns.map((c) => (
@@ -397,11 +394,11 @@ function EntryForm({ plan, row, onSaved }: { plan: PlanDetail; row: PlanRowDetai
         ))}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`entry-note-${row.id}`}>ملاحظة</Label>
-        <Input id={`entry-note-${row.id}`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="ملاحظة المعلم عن التنفيذ" />
+        <Label htmlFor={`entry-note-${row.id}`}>{tr("ملاحظة")}</Label>
+        <Input id={`entry-note-${row.id}`} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("ملاحظة المعلم عن التنفيذ")} />
       </div>
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={save.pending}>{save.pending ? 'جارٍ الحفظ…' : 'حفظ التسجيل'}</Button>
+        <Button type="submit" size="sm" disabled={save.pending}>{save.pending ? tr('جارٍ الحفظ…') : tr('حفظ التسجيل')}</Button>
       </div>
     </form>
   );

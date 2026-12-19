@@ -4,6 +4,7 @@ import { PrismaClientKnownRequestError, PrismaClientValidationError } from '@pri
 import { ZodError, ZodType } from 'zod';
 import { ApiError, unprocessable, badRequest } from './errors';
 import { TRUST_PROXY, ALLOWED_ORIGINS, ORIGIN_WILDCARD } from './config';
+import { requestLang, runWithLang, currentServerLang, translateServerMessage } from './lang';
 
 export type Params<P extends Record<string, string>> = { params: Promise<P> };
 
@@ -24,29 +25,50 @@ const FIELD_LABELS: Record<string, string> = {
   studentCode: 'رقم الطالب', isActive: 'النشاط', action: 'الإجراء', fields: 'الحقول', fileId: 'الملف', ids: 'المعرفات',
 };
 
-/** رسالة عربية لأول خطأ تحقق: تسمّي الحقل ونوع الخطأ (حد أدنى/أقصى/نوع/قيمة غير معتمدة) */
-export function zodMessage(err: ZodError): string {
+/** تسميات برمجية إنجليزية تُشتق من قاموس رسائل الخادم (نفس مصدر التسميات العربية) */
+const FIELD_LABELS_EN: Record<string, string> = Object.fromEntries(
+  Object.entries(FIELD_LABELS).map(([k, v]) => [k, translateServerMessage(v)]),
+);
+
+/** رسالة لأول خطأ تحقق: تسمّي الحقل ونوع الخطأ (حد أدنى/أقصى/نوع/قيمة غير معتمدة) — بالعربية أو الإنجليزية */
+export function zodMessage(err: ZodError, en = false): string {
   const first = err.issues[0];
-  if (!first) return 'البيانات المرسلة غير صحيحة';
+  if (!first) return en ? 'The submitted data is invalid' : 'البيانات المرسلة غير صحيحة';
   const path = (first.path ?? []).map(String);
   const root = path[0] ?? '';
-  const where = FIELD_LABELS[root] ? `«${FIELD_LABELS[root]}»` : root ? `«${root}»` : '';
-  const nested = path.length > 1 ? ` (السجل ${Number(path[1]) + 1}${FIELD_LABELS[path[2]] ? ` — ${FIELD_LABELS[path[2]]}` : ''})` : '';
-  if (first.code === 'custom') return `${where} ${first.message}`.trim();
+  const labels = en ? FIELD_LABELS_EN : FIELD_LABELS;
+  const where = labels[root] ? (en ? `“${labels[root]}”` : `«${labels[root]}»`) : root ? (en ? `“${root}”` : `«${root}»`) : '';
+  const nested = path.length > 1
+    ? en
+      ? ` (row ${Number(path[1]) + 1}${labels[path[2]] ? ` — ${labels[path[2]]}` : ''})`
+      : ` (السجل ${Number(path[1]) + 1}${labels[path[2]] ? ` — ${labels[path[2]]}` : ''})`
+    : '';
+  if (first.code === 'custom') return `${where} ${en ? translateServerMessage(first.message) : first.message}`.trim();
   const issue = first as { code?: string; minimum?: unknown; maximum?: unknown; values?: unknown };
-  if (issue.code === 'too_small') return `${where} أقل من الحد الأدنى (${String(issue.minimum)})${nested}`.trim();
-  if (issue.code === 'too_big') return `${where} يتجاوز الحد الأقصى (${String(issue.maximum)})${nested}`.trim();
-  if (issue.code === 'invalid_value') return `${where} قيمة غير معتمدة${nested}`.trim();
-  if (issue.code === 'invalid_type') return `${where} مطلوب أو نوع قيمته غير صحيح${nested}`.trim();
-  if (issue.code === 'unrecognized_keys') return 'البيانات تحتوي حقولاً غير معتمدة';
-  return `${where} ${first.message}`.trim();
+  if (issue.code === 'too_small') return en ? `${where} is below the minimum (${String(issue.minimum)})${nested}`.trim() : `${where} أقل من الحد الأدنى (${String(issue.minimum)})${nested}`.trim();
+  if (issue.code === 'too_big') return en ? `${where} exceeds the maximum (${String(issue.maximum)})${nested}`.trim() : `${where} يتجاوز الحد الأقصى (${String(issue.maximum)})${nested}`.trim();
+  if (issue.code === 'invalid_value') return en ? `${where} has an unsupported value${nested}`.trim() : `${where} قيمة غير معتمدة${nested}`.trim();
+  if (issue.code === 'invalid_type') return en ? `${where} is required or has an invalid type${nested}`.trim() : `${where} مطلوب أو نوع قيمته غير صحيح${nested}`.trim();
+  if (issue.code === 'unrecognized_keys') return en ? 'The data contains unrecognized fields' : 'البيانات تحتوي حقولاً غير معتمدة';
+  return `${where} ${en ? translateServerMessage(first.message) : first.message}`.trim();
 }
 
 export function json(data: unknown, init?: ResponseInit): NextResponse {
+  // استجابات الخطأ المباشرة (json({error:{message}}) بلا throw) تُترجم أيضاً حسب لغة الطلب
+  if (currentServerLang() === 'en' && data && typeof data === 'object' && !Array.isArray(data)) {
+    const err = (data as { error?: { message?: unknown } }).error;
+    if (err && typeof err === 'object' && typeof err.message === 'string') {
+      data = { ...(data as Record<string, unknown>), error: { ...err, message: translateServerMessage(err.message, 'en') } };
+    }
+  }
   return NextResponse.json(data, init);
 }
 
 export async function handle(fn: () => Promise<NextResponse>): Promise<NextResponse> {
+  // لغة واجهة الطالب تُقرأ من الترويسة مرة واحدة لكل استجابة؛ الافتراضي العربية
+  const lang = await requestLang();
+  const loc = (m: string) => (lang === 'en' ? translateServerMessage(m, 'en') : m);
+  return runWithLang(lang, async () => {
   try {
     return await fn();
   } catch (err) {
@@ -54,7 +76,7 @@ export async function handle(fn: () => Promise<NextResponse>): Promise<NextRespo
       // 413 يغلق الاتصال: الرفض المبكر قبل استهلاك الجسم كاملاً يترك بقايا الطلب على السلك،
       // والاتصال الدائم (keep-alive) الذي يُعاد استخدامه يقرأها كطلب تالٍ فيعلّق العميل
       const res = NextResponse.json(
-        { error: { code: err.code, message: err.message, details: err.details } },
+        { error: { code: err.code, message: loc(err.message), details: err.details } },
         { status: err.status, ...(err.status === 413 ? { headers: { connection: 'close' } } : {}) },
       );
       return res;
@@ -62,13 +84,13 @@ export async function handle(fn: () => Promise<NextResponse>): Promise<NextRespo
     // تعارض تفرد قاعدة البيانات (سباق متزامن على فحص-ثم-أنشئ): 409 بدل 500 داخلي
     if (err instanceof PrismaClientKnownRequestError && err.code === 'P2002') {
       return NextResponse.json(
-        { error: { code: 'CONFLICT', message: 'هذه القيمة موجودة مسبقاً (تعارض مع سجل قائم)' } },
+        { error: { code: 'CONFLICT', message: loc('هذه القيمة موجودة مسبقاً (تعارض مع سجل قائم)') } },
         { status: 409 },
       );
     }
     if (err instanceof ZodError) {
       return NextResponse.json(
-        { error: { code: 'UNPROCESSABLE', message: zodMessage(err), details: err.issues } },
+        { error: { code: 'UNPROCESSABLE', message: zodMessage(err, lang === 'en'), details: err.issues } },
         { status: 422 },
       );
     }
@@ -77,16 +99,17 @@ export async function handle(fn: () => Promise<NextResponse>): Promise<NextRespo
     if (err instanceof PrismaClientValidationError) {
       console.error('[api] invalid query/value rejected by prisma', String(err.message).split('\n').slice(0, 6).join('\n'));
       return NextResponse.json(
-        { error: { code: 'BAD_REQUEST', message: 'قيمة أحد معاملات الطلب غير صالحة' } },
+        { error: { code: 'BAD_REQUEST', message: loc('قيمة أحد معاملات الطلب غير صالحة') } },
         { status: 400 },
       );
     }
     console.error('[api] unexpected error', err);
     return NextResponse.json(
-      { error: { code: 'INTERNAL', message: 'حدث خطأ غير متوقع في الخادم، حاول مرة أخرى' } },
+      { error: { code: 'INTERNAL', message: loc('حدث خطأ غير متوقع في الخادم، حاول مرة أخرى') } },
       { status: 500 },
     );
   }
+  });
 }
 
 export function clientIp(req: NextRequest): string | null {

@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/i18n';
 
 // شاشة الحضور: كشف يومي لكل حلقة مع حفظ جماعي
 import { useMemo, useState } from 'react';
@@ -56,7 +57,7 @@ export function AttendanceScreen() {
   const clearDraft = useAction(async () => {
     const hasUnsaved = draft.key === sheetKey && Object.values(draft.values).some(Boolean);
     if (hasUnsaved) {
-      const ok = await confirm('مسح المسودة', 'ستُمسح كل التحديدات غير المحفوظة في هذا الكشف ولا يمكن التراجع. متابعة؟', true, 'مسح');
+      const ok = await confirm(tr('مسح المسودة'), tr('ستُمسح كل التحديدات غير المحفوظة في هذا الكشف ولا يمكن التراجع. متابعة؟'), true, tr('مسح'));
       if (!ok) return CANCELLED;
     }
     resetDraft();
@@ -69,10 +70,10 @@ export function AttendanceScreen() {
       .filter(([, s]) => s !== '')
       .map(([studentId, status]) => ({ studentId, status }));
     if (records.length === 0) {
-      toast.error('لا تحديدات لحفظها — اختر حالة طالب واحد على الأقل');
+      toast.error(tr('لا تحديدات لحفظها — اختر حالة طالب واحد على الأقل'));
       return CANCELLED;
     }
-    const ok = await confirm('حفظ الحضور', `حفظ حالات ${records.length} طالباً بتاريخ ${date}؟`);
+    const ok = await confirm(tr('حفظ الحضور'), tr("حفظ حالات {v0} طالباً بتاريخ {v1}؟", { v0: records.length, v1: date }));
     if (!ok) return CANCELLED;
     await api('/api/attendance/save', { method: 'POST', body: { halaqahId, date, records } });
     // يُمسح من المسودة ما حُفظ فقط: تعديلات أُدخلت أثناء الحفظ تبقى بانتظار حفظ لاحق
@@ -86,7 +87,7 @@ export function AttendanceScreen() {
     qc.invalidateQueries({ queryKey: ['followup'] });
     // الحضور يغيّر تقدم الطالب فتُبطل مفاتيح الطلاب المشتقة أيضاً
     invalidateStudents(qc);
-  }, { successMessage: 'تم حفظ الحضور' });
+  }, { successMessage: tr('تم حفظ الحضور') });
 
   const setStatusAll = (status: string) => {
     if (!sheet.data) return;
@@ -99,41 +100,39 @@ export function AttendanceScreen() {
     <div>
       {element}
       <PageHeader
-        title="الحضور والغياب"
-        subtitle="سجل الحضور اليومي لكل حلقة"
+        title={tr("الحضور والغياب")}
+        subtitle={tr("سجل الحضور اليومي لكل حلقة")}
         actions={
           <div className="flex flex-wrap gap-2">
             <select value={halaqahId} onChange={(e) => { setHalaqahId(e.target.value); resetDraft(); }}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="الحلقة">
-              <option value="">اختر الحلقة</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("الحلقة")}>
+              <option value="">{tr("اختر الحلقة")}</option>
               {dropdowns?.halaqat.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
-            <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); resetDraft(); }} className="w-36" aria-label="التاريخ" />
+            <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); resetDraft(); }} className="w-36" aria-label={tr("التاريخ")} />
           </div>
         }
       />
 
       {!halaqahId ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">اختر الحلقة والتاريخ لعرض كشف الحضور.</p>
+        <p className="text-sm text-muted-foreground py-8 text-center">{tr("اختر الحلقة والتاريخ لعرض كشف الحضور.")}</p>
       ) : sheet.isLoading ? (
         <LoadingView />
       ) : sheet.error ? (
         <ErrorView message={(sheet.error as Error).message} onRetry={() => sheet.refetch()} />
       ) : sheet.data && sheet.data.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">لا يوجد طلاب في هذه الحلقة.</p>
+        <p className="text-sm text-muted-foreground py-8 text-center">{tr("لا يوجد طلاب في هذه الحلقة.")}</p>
       ) : sheet.data ? (
         <div className="glass rounded-lg border overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b bg-muted/40">
-            <span className="text-sm text-muted-foreground">تعيين جماعي:</span>
+            <span className="text-sm text-muted-foreground">{tr("تعيين جماعي:")}</span>
             {STATUSES.map((s) => (
               <Button key={s} variant="outline" size="sm" onClick={() => setStatusAll(s)} disabled={save.pending}>{ATTENDANCE_LABELS[s]}</Button>
             ))}
             <Button variant="outline" size="sm" onClick={() => clearDraft.run()} disabled={clearDraft.pending}>
-              <Eraser className="size-4" aria-hidden /> مسح المسودة
-            </Button>
+              <Eraser className="size-4" aria-hidden />{' '}{tr("مسح المسودة")}</Button>
             <Button size="sm" className="bg-brand hover:bg-brand-strong ms-auto" onClick={() => save.run()} disabled={save.pending}>
-              <Save className="size-4" aria-hidden /> حفظ الكشف
-            </Button>
+              <Save className="size-4" aria-hidden />{' '}{tr("حفظ الكشف")}</Button>
           </div>
           <ul className="divide-y">
             {sheet.data.rows.map((r) => (
@@ -142,7 +141,7 @@ export function AttendanceScreen() {
                   <p className="text-sm font-medium">{r.name}</p>
                   <p className="text-xs text-muted-foreground" dir="ltr">{r.studentCode}</p>
                 </div>
-                <div className="flex gap-1" role="group" aria-label={`حالة ${r.name}`}>
+                <div className="flex gap-1" role="group" aria-label={tr("حالة {v0}", { v0: r.name })}>
                   {STATUSES.map((s) => (
                     <button key={s} type="button"
                       onClick={() => setStatus(r.studentId, s)}

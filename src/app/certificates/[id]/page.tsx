@@ -6,6 +6,7 @@ import { STAFF_COOKIE } from '@/server/config';
 import { getCertificateForPrint } from '@/server/modules/certificates';
 import { resolvedPrintIdentity } from '@/server/modules/settings';
 import { GRADE_LABELS, dateAr } from '@/lib/format';
+import { printLang, pt, pickLabel, type PrintLang } from '@/server/print-lang';
 import { PrintButton } from './print-button';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -17,21 +18,29 @@ const KIND_TITLES: Record<string, string> = {
   APPRECIATION: 'شهادة شكر وتقدير',
 };
 
-const KIND_BODY: Record<string, (name: string, juz: number | null) => string> = {
-  COMPLETION: (name) => `تشهد إدارة المركز بأن الطالب ${name} قد أتمّ حفظ القرآن الكريم كاملًا بجودةٍ عالية، فمباركٌ له هذا الفوز العظيم، ولأهله الفرح به.`,
-  JUZ: (name, juz) => `تشهد إدارة المركز بأن الطالب ${name} قد أتمّ حفظ${juz ? ` ${juz} من` : ''} أجزاء القرآن الكريم متقنًا، نسأل الله أن يبارك فيه وبجهده.`,
-  EXCELLENCE: (name) => `تمنح إدارة المركز هذه الشهادة للطالب ${name} تقديرًا لتفوقه وتميّزه في الجانب العلمي والسلوكي، ولما أظهره من اجتهادٍ والتزام.`,
-  APPRECIATION: (name) => `تمنح إدارة المركز هذه الشهادة للطالب ${name} شكرًا وتقديرًا لجهوده المتميزة، ولما له من أثرٍ طيب داخل المركز.`,
-};
+function certificateBody(lang: PrintLang, kind: string, name: string, juz: number | null): string {
+  if (lang === 'en') {
+    if (kind === 'COMPLETION') return `The center certifies that the student ${name} has completed the memorization of the entire Holy Quran with high quality. Congratulations on this great achievement.`;
+    if (kind === 'JUZ') return `The center certifies that the student ${name} has completed the memorization of ${juz ? `${juz} ` : ''}part(s) of the Holy Quran with mastery. May Allah bless this effort.`;
+    if (kind === 'EXCELLENCE') return `The center grants this certificate to the student ${name} in recognition of excellence and distinction in academic and behavioral conduct.`;
+    return `The center grants this certificate to the student ${name} in appreciation of distinguished efforts and positive impact within the center.`;
+  }
+  if (kind === 'COMPLETION') return `تشهد إدارة المركز بأن الطالب ${name} قد أتمّ حفظ القرآن الكريم كاملًا بجودةٍ عالية، فمباركٌ له هذا الفوز العظيم، ولأهله الفرح به.`;
+  if (kind === 'JUZ') return `تشهد إدارة المركز بأن الطالب ${name} قد أتمّ حفظ${juz ? ` ${juz} من` : ''} أجزاء القرآن الكريم متقنًا، نسأل الله أن يبارك فيه وبجهده.`;
+  if (kind === 'EXCELLENCE') return `تمنح إدارة المركز هذه الشهادة للطالب ${name} تقديرًا لتفوقه وتميّزه في الجانب العلمي والسلوكي، ولما أظهره من اجتهادٍ والتزام.`;
+  return `تمنح إدارة المركز هذه الشهادة للطالب ${name} شكرًا وتقديرًا لجهوده المتميزة، ولما له من أثرٍ طيب داخل المركز.`;
+}
 
-export default async function CertificatePrintPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CertificatePrintPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
   const { id } = await params;
+  const lang: PrintLang = printLang((await searchParams).lang);
+  const t = (ar: string, vars?: Record<string, string | number>) => pt(lang, ar, vars);
   // جلسة الموظفين عبر الكوكي — الصفحة ترفض المجيء بلا جلسة صالحة داخل النطاق
   const store = await cookies();
   const fakeReq = { cookies: { get: (n: string) => (n === STAFF_COOKIE ? { value: store.get(STAFF_COOKIE)?.value } : undefined) } } as never;
   const ctx = await getSessionContext(fakeReq);
   if (!ctx) {
-    return <main className="p-10 text-center font-sans space-y-4"><p>هذه الصفحة متاحة للمسجلين فقط — سجّل الدخول إلى المنصة ثم عد إلى الشهادة.</p><a href="/#/certificates" className="text-brand underline underline-offset-4">العودة إلى المنصة</a></main>;
+    return <main lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'} className="p-10 text-center font-sans space-y-4"><p>{t('هذه الصفحة متاحة للمسجلين فقط — سجّل الدخول إلى المنصة ثم عد إلى الشهادة.')}</p><a href="/#/certificates" className="text-brand underline underline-offset-4">{t('العودة إلى المنصة')}</a></main>;
   }
   // الجلب وحده داخل try/catch (بلا JSX): أخطاء الرسم يلتقطها error boundary لا هذا الالتقاط
   let data: { cert: Awaited<ReturnType<typeof getCertificateForPrint>>; idn: Awaited<ReturnType<typeof resolvedPrintIdentity>> } | null = null;
@@ -43,22 +52,22 @@ export default async function CertificatePrintPage({ params }: { params: Promise
     data = null;
   }
   if (!data) {
-    return <main className="p-10 text-center font-sans space-y-4"><p>الشهادة غير موجودة أو خارج نطاقك.</p><a href="/#/certificates" className="text-brand underline underline-offset-4">العودة إلى قائمة الشهادات</a></main>;
+    return <main lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'} className="p-10 text-center font-sans space-y-4"><p>{t('الشهادة غير موجودة أو خارج نطاقك.')}</p><a href="/#/certificates" className="text-brand underline underline-offset-4">{t('العودة إلى قائمة الشهادات')}</a></main>;
   }
   const { cert: c, idn } = data;
-  const title = c.title ?? KIND_TITLES[c.kind];
-  const body = KIND_BODY[c.kind](c.student.name, c.juzCount);
-  const grade = c.grade ? GRADE_LABELS[c.grade] : null;
+  const title = c.title ?? t(KIND_TITLES[c.kind] ?? c.kind);
+  const body = certificateBody(lang, c.kind, c.student.name, c.juzCount);
+  const grade = c.grade ? pickLabel(lang, GRADE_LABELS, c.grade) : null;
   const logoUrl = idn.showLogo ? idn.logoUrl : '';
   // الشهادة الملغاة تبقى قابلة للمعاينة لكن لا تُطبع نظيفة أبداً: علامة مائية على الورق نفسه
   const cancelled = Boolean(c.cancelledAt);
   return (
-    <main className="cert-page">
-      <PrintButton />
+    <main lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'} className="cert-page">
+      <PrintButton backHref="/#/certificates" backLabel={t('العودة إلى قائمة الشهادات')} lang={lang} />
       <style>{certCss(idn.font, idn.accent)}</style>
       <div className="cert-sheet">
         <div className="cert-frame">
-          {cancelled ? <div className="cert-watermark" aria-hidden>ملغاة</div> : null}
+          {cancelled ? <div className="cert-watermark" aria-hidden>{t('ملغاة')}</div> : null}
           <div className="cert-inner">
             <header>
               {logoUrl ? <img src={logoUrl} alt="" className="cert-logo" /> : null}
@@ -66,23 +75,23 @@ export default async function CertificatePrintPage({ params }: { params: Promise
               <p className="mosque">{c.student.mosque.name}</p>
               <h1 className="title">{title}</h1>
             </header>
-            <p className="granted">تُمنح هذه الشهادة إلى</p>
+            <p className="granted">{t('تُمنح هذه الشهادة إلى')}</p>
             <h2 className="student">{c.student.name}</h2>
             <p className="body">{body}</p>
-            {grade ? <p className="grade">التقدير: <b>{grade}</b></p> : null}
-            {c.exam ? <p className="examref">بالاستناد إلى الاختبار بتاريخ {dateAr(c.exam.date)}</p> : null}
+            {grade ? <p className="grade">{t('التقدير:')} <b>{grade}</b></p> : null}
+            {c.exam ? <p className="examref">{t('بالاستناد إلى الاختبار بتاريخ {v0}', { v0: dateAr(c.exam.date) })}</p> : null}
             <div className="signs">
-              <div className="sign"><span>معلم الحلقة</span><b>{c.student.halaqah?.teacher?.user.name ?? '—'}</b></div>
+              <div className="sign"><span>{t('معلم الحلقة')}</span><b>{c.student.halaqah?.teacher?.user.name ?? '—'}</b></div>
               <div className="sign seal" aria-hidden>✦</div>
-              <div className="sign"><span>مدير المجمع</span><b>____________</b></div>
+              <div className="sign"><span>{t('مدير المجمع')}</span><b>____________</b></div>
             </div>
             <footer>
-              <span>الرقم التسلسلي: {c.serial}</span>
-              <span>تاريخ الإصدار: {dateAr(c.issuedAt)}</span>
+              <span>{t('الرقم التسلسلي: {v0}', { v0: c.serial })}</span>
+              <span>{t('تاريخ الإصدار: {v0}', { v0: dateAr(c.issuedAt) })}</span>
             </footer>
             {idn.footerText ? <p className="cert-extra">{idn.footerText}</p> : null}
             {cancelled ? (
-              <p className="cert-cancel-note">هذه الشهادة أُلغيت بتاريخ {dateAr(c.cancelledAt)} ولا تُعتبر سارية</p>
+              <p className="cert-cancel-note">{t('هذه الشهادة أُلغيت بتاريخ {v0} ولا تُعتبر سارية', { v0: dateAr(c.cancelledAt) })}</p>
             ) : null}
           </div>
         </div>

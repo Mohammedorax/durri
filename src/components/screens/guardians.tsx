@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة أولياء الأمور: إنشاء حسابات + ربط/فصل بالطلاب داخل النطاق
 import { useState } from 'react';
@@ -45,26 +46,26 @@ export function GuardiansScreen() {
   const managing = managingId ? list.data?.items.find((g) => g.id === managingId) ?? null : null;
 
   const columns: Column<GuardianRow>[] = [
-    { key: 'name', label: 'الاسم', sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'username', label: 'المستخدم', className: 'font-mono', render: (r) => <span dir="ltr">{r.username}</span> },
-    { key: 'phone', label: 'الهاتف', render: (r) => <span dir="ltr">{r.phone ?? '—'}</span> },
+    { key: 'name', label: tr('الاسم'), sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'username', label: tr('المستخدم'), className: 'font-mono', render: (r) => <span dir="ltr">{r.username}</span> },
+    { key: 'phone', label: tr('الهاتف'), render: (r) => <span dir="ltr">{r.phone ?? '—'}</span> },
     {
-      key: 'students', label: 'الأبناء المرتبطون',
+      key: 'students', label: tr('الأبناء المرتبطون'),
       render: (r) => r.students.length
-        ? r.students.map((s) => `${s.name}${s.relation ? ` (${s.relation})` : ''}`).join('، ')
-        : <span className="text-muted-foreground">لا ربط</span>,
+        ? r.students.map((s) => `${s.name}${s.relation ? ` (${s.relation})` : ''}`).join(tr('، '))
+        : <span className="text-muted-foreground">{tr("لا ربط")}</span>,
     },
     {
-      key: 'isActive', label: 'الحالة',
-      render: (r) => r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">نشط</span> : <span className="text-xs text-warn-ink">موقوف</span>,
+      key: 'isActive', label: tr('الحالة'),
+      render: (r) => r.isActive ? <span className="text-xs text-brand dark:text-brand-soft">{tr("نشط")}</span> : <span className="text-xs text-warn-ink">{tr("موقوف")}</span>,
     },
-    { key: 'lastActiveAt', label: 'آخر نشاط', render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
+    { key: 'lastActiveAt', label: tr('آخر نشاط'), render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => (
         <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setManagingId(r.id)}><Link2 className="size-4" aria-hidden /> الربط</Button>
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="sm" onClick={() => setManagingId(r.id)}><Link2 className="size-4" aria-hidden />{' '}{tr("الربط")}</Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
         </div>
       ),
     },
@@ -73,7 +74,7 @@ export function GuardiansScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="أولياء الأمور" subtitle="حسابات أولياء الأمور وربطها بالطلاب — البوابة تعرض بيانات الأبناء المرتبطين فقط" />
+      <PageHeader title={tr("أولياء الأمور")} subtitle={tr("حسابات أولياء الأمور وربطها بالطلاب — البوابة تعرض بيانات الأبناء المرتبطين فقط")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -83,13 +84,12 @@ export function GuardiansScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا يوجد أولياء أمور"
+        emptyMessage={tr("لا يوجد أولياء أمور")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالاسم أو الهاتف" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث بالاسم أو الهاتف")} />
             <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-              <Plus className="size-4" aria-hidden /> ولي أمر جديد
-            </Button>
+              <Plus className="size-4" aria-hidden />{' '}{tr("ولي أمر جديد")}</Button>
           </div>
         }
       />
@@ -132,47 +132,47 @@ function GuardianFormDialog({ open, value, onClose, onSaved }: {
     }
     onSaved();
     onClose();
-  }, { successMessage: 'تم الحفظ' });
+  }, { successMessage: tr('تم الحفظ') });
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{value ? `تعديل: ${value.name}` : 'ولي أمر جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{value ? tr("تعديل: {v0}", { v0: value.name }) : tr('ولي أمر جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.run(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="g-name">الاسم</Label>
+            <Label htmlFor="g-name">{tr("الاسم")}</Label>
             <Input id="g-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           {!value ? (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="g-username">اسم المستخدم (إنجليزي)</Label>
+                <Label htmlFor="g-username">{tr("اسم المستخدم (إنجليزي)")}</Label>
                 <Input id="g-username" dir="ltr" className="text-left" value={username} onChange={(e) => setUsername(e.target.value)} required />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="g-password">كلمة المرور</Label>
+                <Label htmlFor="g-password">{tr("كلمة المرور")}</Label>
                 <PasswordField id="g-password" value={password} onChange={setPassword} required minLength={8} />
               </div>
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <Label htmlFor="g-phone">الهاتف</Label>
+            <Label htmlFor="g-phone">{tr("الهاتف")}</Label>
             <Input id="g-phone" dir="ltr" className="text-left" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           {!value ? (
             <div className="rounded-md border bg-muted/30 p-3 space-y-3">
-              <p className="text-sm font-medium">ربط أولي (اختياري)</p>
-              <StudentPicker id="g-student" label="الطالب" value={studentId} onChange={(id) => setStudentId(id)} />
+              <p className="text-sm font-medium">{tr("ربط أولي (اختياري)")}</p>
+              <StudentPicker id="g-student" label={tr("الطالب")} value={studentId} onChange={(id) => setStudentId(id)} />
               <div className="space-y-1.5">
-                <Label htmlFor="g-relation">صلة القرابة</Label>
-                <Input id="g-relation" value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="أب / أم / وصي" />
+                <Label htmlFor="g-relation">{tr("صلة القرابة")}</Label>
+                <Input id="g-relation" value={relation} onChange={(e) => setRelation(e.target.value)} placeholder={tr("أب / أم / وصي")} />
               </div>
-              <p className="text-xs text-muted-foreground">يمكن أيضاً دخول ولي الأمر بالبوابة عبر رمز مرتبط بطالب من شاشة الرموز.</p>
+              <p className="text-xs text-muted-foreground">{tr("يمكن أيضاً دخول ولي الأمر بالبوابة عبر رمز مرتبط بطالب من شاشة الرموز.")}</p>
             </div>
           ) : null}
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -193,40 +193,39 @@ function LinksDialog({ guardian, onClose }: { guardian: GuardianRow; onClose: ()
     await api(`/api/guardians/${guardian.id}/links`, { method: 'POST', body: { studentId, relation: relation || null } });
     setStudentId(''); setRelation('');
     invalidate();
-  }, { successMessage: 'تم الربط' });
+  }, { successMessage: tr('تم الربط') });
 
   const unlink = useAction(async (s: { studentId: string; name: string }) => {
-    const ok = await confirm('فصل الربط', `لن يرى ولي الأمر بيانات «${s.name}» في البوابة بعد الفصل.`);
+    const ok = await confirm(tr('فصل الربط'), tr("لن يرى ولي الأمر بيانات «{v0}» في البوابة بعد الفصل.", { v0: s.name }));
     if (!ok) return CANCELLED;
     await api(`/api/guardians/${guardian.id}/links${qs({ studentId: s.studentId })}`, { method: 'DELETE' });
     invalidate();
-  }, { successMessage: 'تم الفصل' });
+  }, { successMessage: tr('تم الفصل') });
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>ربط الأبناء — {guardian.name}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("ربط الأبناء —")}{' '}{guardian.name}</DialogTitle></DialogHeader>
         {element}
         <ul className="space-y-2">
           {guardian.students.map((s) => (
             <li key={s.studentId} className="flex items-center justify-between rounded border px-3 py-2 text-sm">
               <span>{s.name} <span className="font-mono text-xs text-muted-foreground" dir="ltr">{s.studentCode}</span>{s.relation ? ` · ${s.relation}` : ''}</span>
               <Button variant="ghost" size="sm" onClick={() => unlink.run(s)} disabled={unlink.pending}>
-                <Unlink className="size-4" aria-hidden /> فصل
-              </Button>
+                <Unlink className="size-4" aria-hidden />{' '}{tr("فصل")}</Button>
             </li>
           ))}
-          {guardian.students.length === 0 ? <li className="text-sm text-muted-foreground">لا يوجد ربط بعد.</li> : null}
+          {guardian.students.length === 0 ? <li className="text-sm text-muted-foreground">{tr("لا يوجد ربط بعد.")}</li> : null}
         </ul>
         <form className="space-y-3 border-t pt-3" onSubmit={(e) => { e.preventDefault(); link.run(); }}>
-          <StudentPicker id="l-student" label="ربط بطالب" value={studentId} onChange={(id) => setStudentId(id)}
+          <StudentPicker id="l-student" label={tr("ربط بطالب")} value={studentId} onChange={(id) => setStudentId(id)}
             excludeIds={guardian.students.map((s) => s.studentId)} />
           <div className="space-y-1.5">
-            <Label htmlFor="l-relation">صلة القرابة</Label>
-            <Input id="l-relation" value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="أب / أم / وصي" />
+            <Label htmlFor="l-relation">{tr("صلة القرابة")}</Label>
+            <Input id="l-relation" value={relation} onChange={(e) => setRelation(e.target.value)} placeholder={tr("أب / أم / وصي")} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={link.pending || !studentId}>ربط</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={link.pending || !studentId}>{tr("ربط")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

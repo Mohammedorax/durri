@@ -1,6 +1,7 @@
 // ورقة خطة الطالب القابلة للطباعة — مشتركة بين طباعة الخطة الواحدة وتوزيع خطط الحلقة
 import { PLAN_FREQUENCY_LABELS, PLAN_TEMPLATE_KIND_LABELS, dateAr } from '@/lib/format';
 import type { ResolvedPrintIdentity } from '@/server/modules/settings';
+import { pt, pickLabel, type PrintLang } from '@/server/print-lang';
 import { InfoGrid, PrintFooter, PrintHeader, SignRow } from '../print-ui';
 
 export interface PlanSheetData {
@@ -21,15 +22,17 @@ export interface PlanPrintCfg {
   trackingRows: number;
 }
 
-export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount }: {
+export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount, lang = 'ar' }: {
   plan: PlanSheetData;
   idn: ResolvedPrintIdentity;
   cfg: PlanPrintCfg;
   sheetNo?: number;
   sheetsCount?: number;
+  lang?: PrintLang;
 }) {
+  const t = (ar: string, vars?: Record<string, string | number>) => pt(lang, ar, vars);
   return (
-    <article className="sheet" aria-label={`خطة ${plan.student.name}`}>
+    <article className="sheet" aria-label={t('خطة {v0}', { v0: plan.student.name })}>
       <PrintHeader
         org={idn.headerText || idn.orgName}
         title={cfg.title}
@@ -38,18 +41,18 @@ export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount }: {
       />
       <InfoGrid
         items={[
-          { label: 'الطالب', value: plan.student.name },
-          { label: 'رقم الطالب', value: <span dir="ltr">{plan.student.studentCode}</span> },
-          { label: 'الحلقة', value: plan.student.halaqah?.name ?? '—' },
-          { label: 'فترة الخطة', value: `${dateAr(plan.startDate)}${plan.endDate ? ` ← ${dateAr(plan.endDate)}` : ''}` },
-          ...(plan.notes ? [{ label: 'توجيهات الخطة', value: plan.notes }] : []),
+          { label: t('الطالب'), value: plan.student.name },
+          { label: t('رقم الطالب'), value: <span dir="ltr">{plan.student.studentCode}</span> },
+          { label: t('الحلقة'), value: plan.student.halaqah?.name ?? '—' },
+          { label: t('فترة الخطة'), value: `${dateAr(plan.startDate)}${plan.endDate ? ` ← ${dateAr(plan.endDate)}` : ''}` },
+          ...(plan.notes ? [{ label: t('توجيهات الخطة'), value: plan.notes }] : []),
         ]}
       />
-      <h2 className="tsec">بنود الخطة</h2>
+      <h2 className="tsec">{t('بنود الخطة')}</h2>
       <table className="ptb">
         <thead>
           <tr>
-            <th>#</th><th>البند</th><th>النوع</th><th>المقدار المستهدف</th><th>التكرار</th><th>إلزامي</th>
+            <th>#</th><th>{t('البند')}</th><th>{t('النوع')}</th><th>{t('المقدار المستهدف')}</th><th>{t('التكرار')}</th><th>{t('إلزامي')}</th>
           </tr>
         </thead>
         <tbody>
@@ -57,10 +60,10 @@ export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount }: {
             <tr key={r.id}>
               <td className="tabular-nums">{i + 1}</td>
               <td>{r.title}</td>
-              <td>{PLAN_TEMPLATE_KIND_LABELS[r.kind] ?? r.kind}</td>
+              <td>{pickLabel(lang, PLAN_TEMPLATE_KIND_LABELS, r.kind)}</td>
               <td>{r.target ?? '—'}</td>
-              <td>{PLAN_FREQUENCY_LABELS[r.frequency] ?? r.frequency}</td>
-              <td>{r.required ? 'نعم' : 'لا'}</td>
+              <td>{pickLabel(lang, PLAN_FREQUENCY_LABELS, r.frequency)}</td>
+              <td>{r.required ? t('نعم') : t('لا')}</td>
             </tr>
           ))}
         </tbody>
@@ -68,15 +71,15 @@ export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount }: {
 
       {cfg.trackingGrid ? (
         <>
-          <h2 className="tsec">جدول المتابعة الدوري</h2>
-          <p className="thint">يُعبَّأ في كل جلسة متابعة — الأعمدة المطلوبة معلّمة بنجمة *</p>
+          <h2 className="tsec">{t('جدول المتابعة الدوري')}</h2>
+          <p className="thint">{t('يُعبَّأ في كل جلسة متابعة — الأعمدة المطلوبة معلّمة بنجمة *')}</p>
           <table className="ptb">
             <thead>
               <tr>
-                <th>التاريخ</th>
+                <th>{t('التاريخ')}</th>
                 {plan.columns.map((c) => <th key={c.id}>{c.label}{c.required ? ' *' : ''}</th>)}
-                <th>ملاحظة</th>
-                <th>توقيع {cfg.signatureLabel}</th>
+                <th>{t('ملاحظة')}</th>
+                <th>{t('توقيع {v0}', { v0: cfg.signatureLabel })}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,10 +96,10 @@ export function PlanSheet({ plan, idn, cfg, sheetNo, sheetsCount }: {
         </>
       ) : null}
 
-      <SignRow labels={[cfg.signatureLabel, 'ولي الأمر']} />
+      <SignRow labels={[cfg.signatureLabel, t('ولي الأمر')]} />
       <PrintFooter
-        left={idn.footerText || 'صدرت هذه الخطة من منصة دُرِّي لإدارة مراكز تحفيظ القرآن الكريم'}
-        right={`تاريخ الطباعة: ${dateAr(new Date())}${sheetNo && sheetsCount ? ` · ورقة ${sheetNo}/${sheetsCount}` : ''}`}
+        left={idn.footerText || t('صدرت هذه الخطة من منصة دُرِّي لإدارة مراكز تحفيظ القرآن الكريم')}
+        right={`${t('تاريخ الطباعة: {v0}', { v0: dateAr(new Date()) })}${sheetNo && sheetsCount ? t(' · ورقة {v0}/{v1}', { v0: sheetNo, v1: sheetsCount }) : ''}`}
       />
     </article>
   );

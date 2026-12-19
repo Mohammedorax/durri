@@ -1,4 +1,6 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
+import { getLang } from '@/lib/lang-state';
 
 // درج تفاصيل الطالب: نظرة عامة (حقول مخصصة + أولياء أمور) + جلسات + حضور + خطط
 import { useMemo, useState } from 'react';
@@ -31,7 +33,7 @@ interface PlanRow { id: string; kind: string; surahNumber: number; fromAyah: num
 
 export function StudentDetailButton({ studentId, name, onOpen }: { studentId: string; name: string; onOpen: () => void }) {
   return (
-    <Button variant="ghost" size="icon" className="size-10 p-1" onClick={onOpen} aria-label={`تفاصيل ${name}`}>
+    <Button variant="ghost" size="icon" className="size-10 p-1" onClick={onOpen} aria-label={tr("تفاصيل {v0}", { v0: name })}>
       <Eye className="size-4" />
     </Button>
   );
@@ -57,29 +59,28 @@ export function StudentDetailSheet({ studentId, onClose, onEdit }: {
 
   return (
     <Sheet open={!!studentId} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <SheetContent dir="rtl" side="left" className="w-full sm:max-w-xl overflow-y-auto">
+      <SheetContent dir={uiDir()} side="left" className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader className="flex flex-row items-center justify-between gap-3 pe-16 text-start">
-          <SheetTitle className="min-w-0">{detail.data ? `${detail.data.name} — ${detail.data.studentCode}` : 'تفاصيل الطالب'}</SheetTitle>
+          <SheetTitle className="min-w-0">{detail.data ? `${detail.data.name} — ${detail.data.studentCode}` : tr('تفاصيل الطالب')}</SheetTitle>
           {detail.data && onEdit ? (
             <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => onEdit(detail.data as StudentDetail)}>
-              <Pencil className="size-4" aria-hidden /> تعديل
-            </Button>
+              <Pencil className="size-4" aria-hidden />{' '}{tr("تعديل")}</Button>
           ) : null}
         </SheetHeader>
-        {detail.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
+        {detail.isLoading ? <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p> : null}
         {detail.error ? (
           <div className="text-sm">
             <p className="text-destructive">{(detail.error as Error).message}</p>
-            <Button variant="outline" size="sm" onClick={() => detail.refetch()}>إعادة المحاولة</Button>
+            <Button variant="outline" size="sm" onClick={() => detail.refetch()}>{tr("إعادة المحاولة")}</Button>
           </div>
         ) : null}
         {detail.data ? (
           <div className="space-y-4 px-1">
-            <div role="tablist" aria-label="أقسام التفاصيل" className="flex flex-wrap gap-1 border-b pb-2">
+            <div role="tablist" aria-label={tr("أقسام التفاصيل")} className="flex flex-wrap gap-1 border-b pb-2">
               {TABS.map((t) => (
                 <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
                   className={`rounded-md px-3 py-1.5 text-sm ${tab === t.key ? 'bg-brand text-white' : 'hover:bg-muted'}`}>
-                  {t.label}
+                  {tr(t.label)}
                 </button>
               ))}
             </div>
@@ -122,7 +123,7 @@ interface SettingsFields {
 function customValueDisplay(def: FieldDef | undefined, value: unknown): React.ReactNode {
   if (value === null || value === undefined || value === '') return null;
   if (def?.fieldType === 'BOOLEAN' || typeof value === 'boolean') {
-    return value === true || value === 'true' ? 'نعم' : 'لا';
+    return value === true || value === 'true' ? tr('نعم') : tr('لا');
   }
   return String(value);
 }
@@ -151,31 +152,31 @@ function OverviewTab({ d }: { d: StudentDetail }) {
     return [...byKey.values()];
   }, [fields.data, d.complexId]);
   const attendanceSummary = Object.entries(d.counts.attendance)
-    .map(([k, v]) => `${ATTENDANCE_LABELS[k] ?? k}: ${v}`).join(' · ') || 'لا سجلات';
+    .map(([k, v]) => `${ATTENDANCE_LABELS[k] ?? k}: ${v}`).join(' · ') || tr('لا سجلات');
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
-        <Field label="المسجد" value={d.mosqueName} />
-        <Field label="الحلقة" value={<span className="inline-flex items-center gap-2"><ColorDot color={d.halaqahColor} />{d.halaqahName ?? '—'}</span>} />
-        <Field label="المستوى" value={d.levelName} />
-        <Field label="الجنس" value={d.gender === 'MALE' ? 'ذكر' : d.gender === 'FEMALE' ? 'أنثى' : null} />
-        <Field label="تاريخ الميلاد" value={dateAr(d.birthDate)} />
-        <Field label="حساب البوابة" value={d.accountUsername ? <span dir="ltr">{d.accountUsername}</span> : '—'} />
+        <Field label={tr("المسجد")} value={d.mosqueName} />
+        <Field label={tr("الحلقة")} value={<span className="inline-flex items-center gap-2"><ColorDot color={d.halaqahColor} />{d.halaqahName ?? '—'}</span>} />
+        <Field label={tr("المستوى")} value={d.levelName} />
+        <Field label={tr("الجنس")} value={d.gender === 'MALE' ? tr('ذكر') : d.gender === 'FEMALE' ? tr('أنثى') : null} />
+        <Field label={tr("تاريخ الميلاد")} value={dateAr(d.birthDate)} />
+        <Field label={tr("حساب البوابة")} value={d.accountUsername ? <span dir="ltr">{d.accountUsername}</span> : '—'} />
       </div>
       <div className="grid grid-cols-4 gap-2 text-center">
-        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{d.counts.sessions}</p><p className="text-xs text-muted-foreground">جلسة</p></div>
-        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{(d.counts.plans.DONE ?? 0)}</p><p className="text-xs text-muted-foreground">بند مُنجز</p></div>
-        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{(d.counts.plans.PENDING ?? 0) + (d.counts.plans.IN_PROGRESS ?? 0)}</p><p className="text-xs text-muted-foreground">بند جارٍ</p></div>
-        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{d.counts.activityParticipations}</p><p className="text-xs text-muted-foreground">مشاركة أنشطة</p></div>
+        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{d.counts.sessions}</p><p className="text-xs text-muted-foreground">{tr("جلسة")}</p></div>
+        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{(d.counts.plans.DONE ?? 0)}</p><p className="text-xs text-muted-foreground">{tr("بند مُنجز")}</p></div>
+        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{(d.counts.plans.PENDING ?? 0) + (d.counts.plans.IN_PROGRESS ?? 0)}</p><p className="text-xs text-muted-foreground">{tr("بند جارٍ")}</p></div>
+        <div className="rounded-md border px-2 py-3"><p className="text-lg font-bold">{d.counts.activityParticipations}</p><p className="text-xs text-muted-foreground">{tr("مشاركة أنشطة")}</p></div>
       </div>
       <div>
-        <h3 className="mb-1 text-sm font-semibold">الحضور التراكمي</h3>
+        <h3 className="mb-1 text-sm font-semibold">{tr("الحضور التراكمي")}</h3>
         <p className="text-sm text-muted-foreground">{attendanceSummary}</p>
       </div>
       {d.customFields && Object.keys(d.customFields).length ? (
         <div>
-          <h3 className="mb-2 text-sm font-semibold">الحقول المخصصة</h3>
+          <h3 className="mb-2 text-sm font-semibold">{tr("الحقول المخصصة")}</h3>
           <div className="grid grid-cols-2 gap-2">
             {Object.entries(d.customFields).map(([key, value]) => {
               const def = defs.find((f) => f.fieldKey === key);
@@ -188,7 +189,7 @@ function OverviewTab({ d }: { d: StudentDetail }) {
         </div>
       ) : null}
       <div>
-        <h3 className="mb-2 text-sm font-semibold">أولياء الأمور</h3>
+        <h3 className="mb-2 text-sm font-semibold">{tr("أولياء الأمور")}</h3>
         {d.guardians.length ? (
           <ul className="space-y-1.5">
             {d.guardians.map((g, i) => (
@@ -198,11 +199,11 @@ function OverviewTab({ d }: { d: StudentDetail }) {
               </li>
             ))}
           </ul>
-        ) : <p className="text-sm text-muted-foreground">لا ربط بأولياء أمور بعد.</p>}
+        ) : <p className="text-sm text-muted-foreground">{tr("لا ربط بأولياء أمور بعد.")}</p>}
       </div>
       {d.notes ? (
         <div>
-          <h3 className="mb-1 text-sm font-semibold">ملاحظات</h3>
+          <h3 className="mb-1 text-sm font-semibold">{tr("ملاحظات")}</h3>
           <p className="whitespace-pre-wrap text-sm">{d.notes}</p>
         </div>
       ) : null}
@@ -215,9 +216,9 @@ function SessionsTab({ studentId }: { studentId: string }) {
     queryKey: ['student-sessions', studentId],
     queryFn: () => api(`/api/sessions?studentId=${studentId}&pageSize=15`),
   });
-  if (list.isLoading) return <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>;
+  if (list.isLoading) return <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p>;
   const items = list.data?.items ?? [];
-  if (!items.length) return <p className="text-sm text-muted-foreground">لا جلسات مسجلة.</p>;
+  if (!items.length) return <p className="text-sm text-muted-foreground">{tr("لا جلسات مسجلة.")}</p>;
   return (
     <ul className="space-y-2">
       {items.map((s) => (
@@ -227,8 +228,8 @@ function SessionsTab({ studentId }: { studentId: string }) {
             {s.grade ? <span className="text-xs text-muted-foreground">{GRADE_LABELS[s.grade] ?? s.grade}</span> : null}
           </div>
           <p className="text-xs text-muted-foreground">
-            {s.surahNumber ? `سورة ${surahName(s.surahNumber)}${s.fromAyah && s.toAyah ? ` (${s.fromAyah}–${s.toAyah})` : ''}` : '—'}
-            {s.mistakesCount != null ? ` · أخطاء: ${s.mistakesCount}` : ''}
+            {s.surahNumber ? tr("سورة {v0}{v1}", { v0: surahName(s.surahNumber), v1: s.fromAyah && s.toAyah ? ` (${s.fromAyah}–${s.toAyah})` : '' }) : '—'}
+            {s.mistakesCount != null ? tr(" · أخطاء: {v0}", { v0: s.mistakesCount }) : ''}
             {s.teacherName ? ` · ${s.teacherName}` : ''}
           </p>
         </li>
@@ -249,8 +250,8 @@ function AttendanceTab({ studentId, counts }: { studentId: string; counts: Recor
           <span key={k} className="rounded-full border px-2.5 py-0.5 text-xs">{ATTENDANCE_LABELS[k] ?? k}: {v}</span>
         ))}
       </div>
-      {list.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
-      {!(list.data?.items ?? []).length ? <p className="text-sm text-muted-foreground">لا سجلات حضور.</p> : (
+      {list.isLoading ? <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p> : null}
+      {!(list.data?.items ?? []).length ? <p className="text-sm text-muted-foreground">{tr("لا سجلات حضور.")}</p> : (
         <ul className="space-y-1.5">
           {(list.data?.items ?? []).map((r) => (
             <li key={r.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
@@ -283,10 +284,10 @@ function PlansTab({ studentId, counts }: { studentId: string; counts: Record<str
       </div>
       {/* خطط القوالب الجارية على الطالب */}
       <div>
-        <p className="text-xs font-medium text-muted-foreground mb-1.5">خطط القوالب</p>
-        {templatePlans.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
+        <p className="text-xs font-medium text-muted-foreground mb-1.5">{tr("خطط القوالب")}</p>
+        {templatePlans.isLoading ? <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p> : null}
         {!(templatePlans.data?.items ?? []).length ? (
-          <p className="text-sm text-muted-foreground">لا خطط قوالب — تُصدر من شاشة «خطط الطلاب».</p>
+          <p className="text-sm text-muted-foreground">{tr("لا خطط قوالب — تُصدر من شاشة «خطط الطلاب».")}</p>
         ) : (
           <ul className="space-y-1.5">
             {(templatePlans.data?.items ?? []).map((p) => (
@@ -295,31 +296,30 @@ function PlansTab({ studentId, counts }: { studentId: string; counts: Record<str
                   <span className="font-medium">{p.templateName}</span>
                   <span className="flex items-center gap-2 text-xs">
                     {STUDENT_PLAN_STATUS_LABELS[p.status] ?? p.status}
-                    <a href={`/print/plan/${p.id}`} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-brand hover:underline" aria-label={`طباعة خطة ${p.templateName}`}>
-                      <Printer className="size-3.5" aria-hidden /> طباعة
-                    </a>
+                    <a href={`/print/plan/${p.id}${getLang() === 'en' ? '?lang=en' : ''}`} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-brand hover:underline" aria-label={tr("طباعة خطة {v0}", { v0: p.templateName })}>
+                      <Printer className="size-3.5" aria-hidden />{' '}{tr("طباعة")}</a>
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {p._count.rows} بنداً · {dateAr(p.startDate)}{p.endDate ? ` ← ${dateAr(p.endDate)}` : ''}
+                  {p._count.rows}{' '}{tr("بنداً ·")}{' '}{dateAr(p.startDate)}{p.endDate ? ` ← ${dateAr(p.endDate)}` : ''}
                 </p>
               </li>
             ))}
           </ul>
         )}
       </div>
-      {list.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
-      {!(list.data?.items ?? []).length ? <p className="text-sm text-muted-foreground">لا بنود خطة.</p> : (
+      {list.isLoading ? <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p> : null}
+      {!(list.data?.items ?? []).length ? <p className="text-sm text-muted-foreground">{tr("لا بنود خطة.")}</p> : (
         <ul className="space-y-1.5">
           {(list.data?.items ?? []).map((p) => (
             <li key={p.id} className="rounded-md border px-3 py-2 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-medium">{p.kind === 'MEMORIZE' ? 'حفظ' : 'مراجعة'} · سورة {surahName(p.surahNumber)}</span>
+                <span className="font-medium">{p.kind === 'MEMORIZE' ? tr('حفظ') : tr('مراجعة')}{' '}{tr("· سورة")}{' '}{surahName(p.surahNumber)}</span>
                 <span className="text-xs">{PLAN_STATUS_LABELS[p.status] ?? p.status}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                {p.fromAyah && p.toAyah ? `الآيات ${p.fromAyah}–${p.toAyah} · ` : ''}{p.targetDate ? `الموعد: ${dateAr(p.targetDate)}` : ''}
+                {p.fromAyah && p.toAyah ? tr("الآيات {v0}–{v1} · ", { v0: p.fromAyah, v1: p.toAyah }) : ''}{p.targetDate ? tr("الموعد: {v0}", { v0: dateAr(p.targetDate) }) : ''}
               </p>
             </li>
           ))}

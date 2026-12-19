@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/i18n';
 
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
@@ -23,7 +24,7 @@ export function MyProgressScreen() {
     queryFn: () => api('/api/me/progress'),
   });
   if (isLoading) return <LoadingView />;
-  if (error || !data) return <EmptyView message="تعذر تحميل تقدمك — تأكد أن حسابك مرتبط بسجل طالب" />;
+  if (error || !data) return <EmptyView message={tr("تعذر تحميل تقدمك — تأكد أن حسابك مرتبط بسجل طالب")} />;
   const totalSessions = data.sessions.reduce((s, x) => s + x._count._all, 0);
   const totalAyahs = data.sessions.reduce((s, x) => s + (x._sum.ayahCount ?? 0), 0);
   const done = data.plans.find((p) => p.status === 'DONE')?._count._all ?? 0;
@@ -33,18 +34,18 @@ export function MyProgressScreen() {
 
   return (
     <div>
-      <PageHeader title="تقدمي في التحفيظ" subtitle={`${data.student.name} · ${data.student.mosqueName}${data.student.halaqahName ? ` · ${data.student.halaqahName}` : ''}`} />
+      <PageHeader title={tr("تقدمي في التحفيظ")} subtitle={`${data.student.name} · ${data.student.mosqueName}${data.student.halaqahName ? ` · ${data.student.halaqahName}` : ''}`} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <StatCard label="جلساتي (60 يوماً)" value={data.recentSessions.length} />
-        <StatCard label="آيات مسمّعة" value={totalAyahs} />
-        <StatCard label="نسبة الحضور" value={attTotal ? `${Math.round((present / attTotal) * 100)}%` : '—'} />
-        <StatCard label="إنجاز الخطة" value={totalPlans ? `${Math.round((done / totalPlans) * 100)}%` : '—'} />
+        <StatCard label={tr("جلساتي (60 يوماً)")} value={data.recentSessions.length} />
+        <StatCard label={tr("آيات مسمّعة")} value={totalAyahs} />
+        <StatCard label={tr("نسبة الحضور")} value={attTotal ? `${Math.round((present / attTotal) * 100)}%` : '—'} />
+        <StatCard label={tr("إنجاز الخطة")} value={totalPlans ? `${Math.round((done / totalPlans) * 100)}%` : '—'} />
       </div>
 
-      <section className="glass rounded-lg border mb-4" aria-label="آخر الجلسات">
-        <h2 className="font-semibold px-4 py-3 border-b">آخر جلساتي</h2>
+      <section className="glass rounded-lg border mb-4" aria-label={tr("آخر الجلسات")}>
+        <h2 className="font-semibold px-4 py-3 border-b">{tr("آخر جلساتي")}</h2>
         {data.recentSessions.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد جلسات بعد.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">{tr("لا توجد جلسات بعد.")}</p>
         ) : (
           <ul className="divide-y">
             {data.recentSessions.map((s, i) => (
@@ -59,10 +60,9 @@ export function MyProgressScreen() {
           </ul>
         )}
       </section>
-      <p className="text-xs text-muted-foreground">
-        الحضور: {attTotal ? `${Math.round((present / attTotal) * 100)}%` : '—'} · الخطة: {done}/{totalPlans}
+      <p className="text-xs text-muted-foreground">{tr("الحضور:")}{' '}{attTotal ? `${Math.round((present / attTotal) * 100)}%` : '—'}{' '}{tr("· الخطة:")}{' '}{done}/{totalPlans}
       </p>
-      {isLoading ? null : <Progress value={totalPlans ? (done / totalPlans) * 100 : 0} className="mt-2" aria-label="نسبة إنجاز الخطة" />}
+      {isLoading ? null : <Progress value={totalPlans ? (done / totalPlans) * 100 : 0} className="mt-2" aria-label={tr("نسبة إنجاز الخطة")} />}
     </div>
   );
 }

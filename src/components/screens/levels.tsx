@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة المستويات التعليمية
 import { useState } from 'react';
@@ -33,11 +34,11 @@ export function LevelsScreen() {
   });
 
   const archive = async (r: LevelRow) => {
-    const ok = await confirm('إيقاف المستوى', `سيتم إيقاف «${r.name}». لا يمكن الإيقاف إذا كان مرتبطاً بطلاب.`);
+    const ok = await confirm(tr('إيقاف المستوى'), tr("سيتم إيقاف «{v0}». لا يمكن الإيقاف إذا كان مرتبطاً بطلاب.", { v0: r.name }));
     if (!ok) return;
     try {
       await api(`/api/levels/${r.id}/archive`, { method: 'POST' });
-      toast.success('تم الإيقاف');
+      toast.success(tr('تم الإيقاف'));
       qc.invalidateQueries({ queryKey: ['levels'] });
     } catch (e) { toast.error((e as Error).message); }
   };
@@ -45,17 +46,17 @@ export function LevelsScreen() {
   const rows = (list.data ?? []) as unknown as LevelRow[];
 
   const columns: Column<LevelRow>[] = [
-    { key: 'orderIndex', label: 'الترتيب' },
-    { key: 'name', label: 'اسم المستوى', render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'complexName', label: 'النطاق', render: (r) => r.complexName ?? <span className="text-xs text-brand">عام (كل المجمعات)</span> },
-    { key: 'description', label: 'الوصف', render: (r) => r.description ?? '—' },
-    { key: 'studentsCount', label: 'الطلاب المرتبطون' },
+    { key: 'orderIndex', label: tr('الترتيب') },
+    { key: 'name', label: tr('اسم المستوى'), render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'complexName', label: tr('النطاق'), render: (r) => r.complexName ?? <span className="text-xs text-brand">{tr("عام (كل المجمعات)")}</span> },
+    { key: 'description', label: tr('الوصف'), render: (r) => r.description ?? '—' },
+    { key: 'studentsCount', label: tr('الطلاب المرتبطون') },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => canManage ? (
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r)} aria-label={`إيقاف ${r.name}`}><Archive className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r)} aria-label={tr("إيقاف {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
         </div>
       ) : null,
     },
@@ -64,7 +65,7 @@ export function LevelsScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="المستويات التعليمية" subtitle="خيارات المستويات العامة والخاصة بالمجمعات" />
+      <PageHeader title={tr("المستويات التعليمية")} subtitle={tr("خيارات المستويات العامة والخاصة بالمجمعات")} />
       <DataTable
         columns={columns}
         rows={rows}
@@ -73,12 +74,11 @@ export function LevelsScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا توجد مستويات"
+        emptyMessage={tr("لا توجد مستويات")}
         toolbar={
           canManage ? (
             <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-              <Plus className="size-4" aria-hidden /> مستوى جديد
-            </Button>
+              <Plus className="size-4" aria-hidden />{' '}{tr("مستوى جديد")}</Button>
           ) : null
         }
       />
@@ -107,29 +107,29 @@ function LevelFormDialog({ open, value, onClose, onSaved }: {
     mutationFn: () => value?.id
       ? api(`/api/levels/${value.id}`, { method: 'PATCH', body: { name, orderIndex: orderIndex ? Number(orderIndex) : 0, description: description || null } })
       : api('/api/levels', { method: 'POST', body: { name, orderIndex: orderIndex ? Number(orderIndex) : 0, description: description || null } }),
-    onSuccess: () => { toast.success('تم الحفظ'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم الحفظ')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-sm max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{value ? 'تعديل مستوى' : 'مستوى جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-sm max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{value ? tr('تعديل مستوى') : tr('مستوى جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="l-name">الاسم</Label>
+            <Label htmlFor="l-name">{tr("الاسم")}</Label>
             <Input id="l-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="l-order">ترتيب العرض</Label>
+            <Label htmlFor="l-order">{tr("ترتيب العرض")}</Label>
             <Input id="l-order" type="number" min={0} value={orderIndex} onChange={(e) => setOrderIndex(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="l-desc">الوصف</Label>
+            <Label htmlFor="l-desc">{tr("الوصف")}</Label>
             <Input id="l-desc" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

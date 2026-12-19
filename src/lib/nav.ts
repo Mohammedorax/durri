@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 // بيانات التنقل المشتركة: مصدر واحد للقائمة الجانبية ولوحة الجوال ولوحة الأوامر ⌘K
 // أيقونات حقيقية + ملصقان (عربي/إنجليزي) — أي بند جديد يظهر في الأسطح الثلاثة فوراً
 import type { ComponentType } from 'react';
@@ -75,9 +76,9 @@ export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 /** اسم النطاق المختصر للاستخدام في شارة التبديل ولوحة الأوامر */
 export function scopeShort(a: Assignment): string {
-  if (a.role === 'ADMIN') return 'نطاق عام';
+  if (a.role === 'ADMIN') return tr('نطاق عام');
   if (a.mosqueName) return a.mosqueName;
-  return a.complexName ?? 'نطاق';
+  return a.complexName ?? tr('نطاق');
 }
 
 /** سجل المواضع الأخيرة — يغذي مجموعة «الأخيرة» في لوحة الأوامر (نفس عائلة مفاتيح المظهر) */

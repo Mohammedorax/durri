@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { useLang } from '@/lib/i18n';
+import { useLang, tr } from '@/lib/i18n';
 import { PageHeader, StatCard, LoadingView, ErrorView, StatusBadge, ColorDot } from '@/components/shared';
 import { ACTIVITY_STATUS_LABELS, ACTIVITY_TYPE_LABELS, dateTimeAr } from '@/lib/format';
 
@@ -33,7 +33,7 @@ export function FollowupScreen() {
   });
 
   if (isLoading) return <LoadingView />;
-  if (error || !data) return <ErrorView message="تعذر تحميل مركز المتابعة" onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorView message={tr("تعذر تحميل مركز المتابعة")} onRetry={() => refetch()} />;
   const s = data.summary;
   const arDate = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar',
     { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(data.date));
@@ -74,7 +74,7 @@ export function FollowupScreen() {
         </div>
       )}
 
-      <section className="glass rounded-lg border mb-6 overflow-hidden" aria-label="حلقات اليوم">
+      <section className="glass rounded-lg border mb-6 overflow-hidden" aria-label={tr("حلقات اليوم")}>
         <h2 className="font-semibold px-4 py-3 border-b">{t('fu.tableTitle')}</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[720px]">
@@ -121,7 +121,7 @@ export function FollowupScreen() {
         ) : null}
       </section>
 
-      <section className="glass rounded-lg border" aria-label="أنشطة الأسبوع">
+      <section className="glass rounded-lg border" aria-label={tr("أنشطة الأسبوع")}>
         <h2 className="font-semibold px-4 py-3 border-b">{t('fu.weekTitle')}</h2>
         {data.weekActivities.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">{t('fu.noWeek')}</p>

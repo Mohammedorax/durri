@@ -1,5 +1,6 @@
 // مخزن جلسة الموظف (zustand)
 import { create } from 'zustand';
+import { tr } from './i18n';
 
 export interface Assignment {
   id: string;
@@ -72,7 +73,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 export function scopeLabel(s: Session | null): string {
   if (!s) return '';
   const active = s.assignments.find((a) => a.id === s.activeAssignmentId);
-  if (s.scope.scopeType === 'global') return 'نطاق عام (كل المجمعات)';
-  if (s.scope.scopeType === 'complex') return `مجمع: ${active?.complexName ?? ''}`;
-  return `مسجد: ${active?.mosqueName ?? ''}`;
+  if (s.scope.scopeType === 'global') return tr('نطاق عام (كل المجمعات)');
+  if (s.scope.scopeType === 'complex') return tr('مجمع: {v0}', { v0: active?.complexName ?? '' });
+  return tr('مسجد: {v0}', { v0: active?.mosqueName ?? '' });
 }

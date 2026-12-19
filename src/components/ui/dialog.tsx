@@ -1,4 +1,5 @@
 "use client"
+import { tr } from '@/lib/i18n';
 
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
@@ -72,7 +73,7 @@ function DialogContent({
             className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 size-10 p-2.5 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">إغلاق</span>
+            <span className="sr-only">{tr("إغلاق")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

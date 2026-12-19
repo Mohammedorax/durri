@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // بوابة ولي الأمر: دخول بالرمز + عرض المعلومات المصرح بها فقط
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { applyBrandTheme, applyFavicon } from '@/lib/store';
 import { ATTENDANCE_LABELS, GRADE_LABELS, SESSION_TYPE_LABELS, PLAN_STATUS_LABELS, EXAM_KIND_LABELS, CERTIFICATE_KIND_LABELS, dateAr, surahName } from '@/lib/format';
 import { StatCard, StatusBadge } from '@/components/shared';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LanguageToggle } from '@/components/language-toggle';
 import { ArrowLeft, BookOpen, LogOut, Loader2, ShieldCheck } from 'lucide-react';
 
 interface Overview {
@@ -42,7 +44,7 @@ export function PortalApp() {
       await load();
       setStage('inside');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر الدخول بالرمز');
+      setError(err instanceof ApiError ? err.message : tr('تعذر الدخول بالرمز'));
     } finally {
       setBusy(false);
     }
@@ -100,35 +102,27 @@ export function PortalApp() {
   if (stage === 'login') {
     return (
       // بوابة أولياء الأمور بروح صفحة الهبوط: البلاطة الداكنة نفسها وبطاقة زجاجية داكنة، مع main+h1 لمعالم ARIA
-      <main dir="rtl" className="relative min-h-dvh overflow-x-clip bg-background px-3 py-5 sm:px-5 sm:py-8 lg:px-8">
+      <main dir={uiDir()} className="relative min-h-dvh overflow-x-clip bg-background px-3 py-5 sm:px-5 sm:py-8 lg:px-8">
         <section
           aria-labelledby="portal-title"
           className="auth-slab dark relative isolate mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-5xl items-center overflow-hidden border border-white/10 sm:min-h-[calc(100dvh-4rem)]"
         >
           <div aria-hidden className="auth-glow pointer-events-none absolute inset-0" />
           <div aria-hidden className="auth-stars pointer-events-none absolute inset-0" />
-          <span aria-hidden className="auth-bigword pointer-events-none absolute">اقرأ</span>
+          <span aria-hidden className="auth-bigword pointer-events-none absolute">{tr("اقرأ")}</span>
+          <div className="absolute end-3 top-3 z-20 sm:end-5 sm:top-5"><LanguageToggle /></div>
 
           <div className="relative z-10 grid w-full items-center gap-8 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-8 md:px-10 md:py-12 lg:gap-14 lg:px-14 lg:py-16">
             {/* عمود التعريف بالبوابة */}
             <div className="min-w-0">
               <p className="auth-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
                 <span aria-hidden className="text-[11px]">✦</span>
-                {brand.academicYear ? `العام الدراسي ${brand.academicYear} · ` : ''}بوابة أولياء الأمور
-              </p>
-              <h1 id="portal-title" className="auth-display mt-4 font-display font-bold [text-wrap:balance]">
-                تابِع تقدّم ابنك في الحلقة، من هاتفك
-              </h1>
-              <p className="auth-lead mt-5 max-w-[52ch]">
-                أدخل رمز الدخول الخاص الذي سلّمته لك الإدارة لعرض الحضور وجلسات التسميع والخطط الدراسية — بخصوصية تامة، ولا يظهر الرمز مرة أخرى بعد إصداره.
-              </p>
+                {brand.academicYear ? tr("العام الدراسي {v0} · ", { v0: brand.academicYear }) : ''}{tr("بوابة أولياء الأمور")}</p>
+              <h1 id="portal-title" className="auth-display mt-4 font-display font-bold [text-wrap:balance]">{tr("تابِع تقدّم ابنك في الحلقة، من هاتفك")}</h1>
+              <p className="auth-lead mt-5 max-w-[52ch]">{tr("أدخل رمز الدخول الخاص الذي سلّمته لك الإدارة لعرض الحضور وجلسات التسميع والخطط الدراسية — بخصوصية تامة، ولا يظهر الرمز مرة أخرى بعد إصداره.")}</p>
               <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-white/60">
-                <ShieldCheck className="auth-accent mt-0.5 size-4 shrink-0" aria-hidden />
-                الرمز شخصي ومرتبط بالطالب وحده — احتفظ به ولا تشاركه.
-              </p>
-              <a href="#/" className="auth-btn-glass mt-5 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85">
-                دخول الموظفين
-                <ArrowLeft className="size-3.5" aria-hidden />
+                <ShieldCheck className="auth-accent mt-0.5 size-4 shrink-0" aria-hidden />{tr("الرمز شخصي ومرتبط بالطالب وحده — احتفظ به ولا تشاركه.")}</p>
+              <a href="#/" className="auth-btn-glass mt-5 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85">{tr("دخول الموظفين")}<ArrowLeft className="size-3.5" aria-hidden />
               </a>
             </div>
 
@@ -138,7 +132,7 @@ export function PortalApp() {
                 {brand.logoUrl ? (
                   <img
                     src={brand.logoUrl}
-                    alt="شعار المجمع"
+                    alt={tr("شعار المجمع")}
                     className="size-14 rounded-2xl border border-white/15 bg-white object-contain p-1 shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2"
                   />
                 ) : (
@@ -146,17 +140,17 @@ export function PortalApp() {
                     <BookOpen className="size-7" aria-hidden />
                   </span>
                 )}
-                <h2 className="mt-4 font-display text-xl font-bold text-white sm:text-2xl">بوابة أولياء الأمور</h2>
+                <h2 className="mt-4 font-display text-xl font-bold text-white sm:text-2xl">{tr("بوابة أولياء الأمور")}</h2>
                 <div aria-hidden className="auth-khat mx-auto mt-2 w-28" />
                 <p className="mt-2 text-sm leading-relaxed text-white/70">
-                  {brand.organizationName ? `${brand.organizationName} — ` : ''}{brand.academicYear ? `العام ${brand.academicYear} — ` : ''}
-                  {brand.welcomeText || 'ادخل برمز الدخول الذي سلمته لك الإدارة'}
+                  {brand.organizationName ? `${brand.organizationName} — ` : ''}{brand.academicYear ? tr("العام {v0} — ", { v0: brand.academicYear }) : ''}
+                  {brand.welcomeText || tr('ادخل برمز الدخول الذي سلمته لك الإدارة')}
                 </p>
               </CardHeader>
               <CardContent className="px-5 pb-6 pt-5 sm:px-7 sm:pb-7">
-                <form onSubmit={login} className="space-y-4" aria-label="دخول بوابة ولي الأمر">
+                <form onSubmit={login} className="space-y-4" aria-label={tr("دخول بوابة ولي الأمر")}>
                   <div className="space-y-1.5">
-                    <Label htmlFor="token" className="text-white/80">رمز الدخول</Label>
+                    <Label htmlFor="token" className="text-white/80">{tr("رمز الدخول")}</Label>
                     <Input id="token" value={token} onChange={(e) => setToken(e.target.value)} required
                       dir="ltr" className="text-center font-mono tracking-wider text-[13px] placeholder:text-xs sm:text-sm" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
                   </div>
@@ -164,19 +158,17 @@ export function PortalApp() {
                     <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{error}</p>
                   ) : null}
                   <Button type="submit" className="auth-submit w-full rounded-full" disabled={busy} aria-busy={busy}>
-                    <span className="flex-1 text-center text-[15px] font-bold">دخول</span>
+                    <span className="flex-1 text-center text-[15px] font-bold">{tr("دخول")}</span>
                     <span aria-hidden className="auth-submit-ico flex size-10 shrink-0 items-center justify-center rounded-full">
                       {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
                     </span>
                   </Button>
                 </form>
-                <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs leading-relaxed text-white/65">
-                  الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.
-                </p>
+                <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs leading-relaxed text-white/65">{tr("الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.")}</p>
                 <p className="mt-2 text-center text-xs text-white/70">
-                  <a href="/privacy" className="underline underline-offset-4 hover:text-white">سياسة الخصوصية</a>
+                  <a href="/privacy" className="underline underline-offset-4 hover:text-white">{tr("سياسة الخصوصية")}</a>
                   <span aria-hidden> · </span>
-                  <a href="/terms" className="underline underline-offset-4 hover:text-white">شروط الاستخدام</a>
+                  <a href="/terms" className="underline underline-offset-4 hover:text-white">{tr("شروط الاستخدام")}</a>
                 </p>
               </CardContent>
             </Card>
@@ -199,37 +191,37 @@ export function PortalApp() {
         <div className="mx-auto max-w-4xl px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="شعار المجمع" className="size-9 shrink-0 rounded-xl border bg-white object-contain p-0.5" />
+              <img src={brand.logoUrl} alt={tr("شعار المجمع")} className="size-9 shrink-0 rounded-xl border bg-white object-contain p-0.5" />
             ) : (
               <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-bl from-brand to-brand-strong shadow-sm">
                 <BookOpen className="size-5 text-brand-contrast" aria-hidden />
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="font-bold truncate">{brand.organizationName || 'بوابة ولي الأمر'}</h1>
+              <h1 className="font-bold truncate">{brand.organizationName || tr('بوابة ولي الأمر')}</h1>
               <p className="text-sm text-muted-foreground truncate">{data.student.name}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <LanguageToggle variant="ghost" />
             <ThemeToggle />
             <Button variant="outline" size="sm" onClick={logout}>
-              <LogOut className="size-4" aria-hidden /> خروج
-            </Button>
+              <LogOut className="size-4" aria-hidden />{' '}{tr("خروج")}</Button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6 space-y-6">
-        <section aria-label="بيانات الطالب" className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard label="الحلقة" value={data.student.halaqahName ?? '—'} />
-          <StatCard label="المعلم" value={data.student.teacherName ?? '—'} />
-          <StatCard label="المستوى" value={data.student.levelName ?? '—'} />
-          <StatCard label="نسبة الحضور" value={totalAtt ? `${Math.round((present / totalAtt) * 100)}%` : '—'} />
+        <section aria-label={tr("بيانات الطالب")} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatCard label={tr("الحلقة")} value={data.student.halaqahName ?? '—'} />
+          <StatCard label={tr("المعلم")} value={data.student.teacherName ?? '—'} />
+          <StatCard label={tr("المستوى")} value={data.student.levelName ?? '—'} />
+          <StatCard label={tr("نسبة الحضور")} value={totalAtt ? `${Math.round((present / totalAtt) * 100)}%` : '—'} />
         </section>
 
-        <section aria-label="إشعارات أولياء الأمور" className="glass rounded-lg border">
-          <h2 className="font-semibold px-4 py-3 border-b">إشعارات وتنبيهات</h2>
+        <section aria-label={tr("إشعارات أولياء الأمور")} className="glass rounded-lg border">
+          <h2 className="font-semibold px-4 py-3 border-b">{tr("إشعارات وتنبيهات")}</h2>
           {data.notices.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد إشعارات حالياً.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">{tr("لا توجد إشعارات حالياً.")}</p>
           ) : (
             <ul className="divide-y">
               {data.notices.map((n) => (
@@ -246,15 +238,15 @@ export function PortalApp() {
         </section>
 
         {data.plans.length > 0 ? (
-          <section aria-label="خطط الطالب" className="glass rounded-lg border">
-            <h2 className="font-semibold px-4 py-3 border-b">الخطط الدراسية القادمة</h2>
+          <section aria-label={tr("خطط الطالب")} className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">{tr("الخطط الدراسية القادمة")}</h2>
             <ul className="divide-y">
               {data.plans.map((p) => (
                 <li key={p.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium">{p.kind === 'MEMORIZE' ? 'حفظ' : 'مراجعة'} — سورة {surahName(p.surahNumber)}
-                      {p.fromAyah && p.toAyah ? ` (الآيات ${p.fromAyah}–${p.toAyah})` : ''}</p>
-                    {p.targetDate ? <p className="text-xs text-muted-foreground mt-0.5">موعد مستهدف: {dateAr(p.targetDate)}</p> : null}
+                    <p className="font-medium">{p.kind === 'MEMORIZE' ? tr('حفظ') : tr('مراجعة')}{' '}{tr("— سورة")}{' '}{surahName(p.surahNumber)}
+                      {p.fromAyah && p.toAyah ? tr(" (الآيات {v0}–{v1})", { v0: p.fromAyah, v1: p.toAyah }) : ''}</p>
+                    {p.targetDate ? <p className="text-xs text-muted-foreground mt-0.5">{tr("موعد مستهدف:")}{' '}{dateAr(p.targetDate)}</p> : null}
                   </div>
                   <StatusBadge variant={p.status === 'IN_PROGRESS' ? 'warn' : 'muted'}>{PLAN_STATUS_LABELS[p.status] ?? p.status}</StatusBadge>
                 </li>
@@ -264,15 +256,15 @@ export function PortalApp() {
         ) : null}
 
         {data.exams.length > 0 ? (
-          <section aria-label="اختبارات الطالب" className="glass rounded-lg border">
-            <h2 className="font-semibold px-4 py-3 border-b">الاختبارات</h2>
+          <section aria-label={tr("اختبارات الطالب")} className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">{tr("الاختبارات")}</h2>
             <ul className="divide-y">
               {data.exams.map((e) => (
                 <li key={e.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium">{EXAM_KIND_LABELS[e.kind] ?? e.kind}
-                      {e.fromSurah ? ` — من ${surahName(e.fromSurah)}${e.toSurah && e.toSurah !== e.fromSurah ? ` إلى ${surahName(e.toSurah)}` : ''}` : ''}
-                      {e.juzCount ? ` (${e.juzCount} جزء)` : ''}</p>
+                      {e.fromSurah ? tr(" — من {v0}{v1}", { v0: surahName(e.fromSurah), v1: e.toSurah && e.toSurah !== e.fromSurah ? tr(" إلى {v0}", { v0: surahName(e.toSurah) }) : '' }) : ''}
+                      {e.juzCount ? tr(" ({v0} جزء)", { v0: e.juzCount }) : ''}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{dateAr(e.date)}{e.notes ? ` · ${e.notes}` : ''}</p>
                   </div>
                   <span className="text-sm font-bold tabular-nums">{e.score != null ? `${e.score}/100` : '—'}</span>
@@ -282,21 +274,21 @@ export function PortalApp() {
           </section>
         ) : null}
 
-        <section aria-label="الجلسات الأخيرة" className="glass rounded-lg border">
-          <h2 className="font-semibold px-4 py-3 border-b">جلسات التسميع الأخيرة</h2>
+        <section aria-label={tr("الجلسات الأخيرة")} className="glass rounded-lg border">
+          <h2 className="font-semibold px-4 py-3 border-b">{tr("جلسات التسميع الأخيرة")}</h2>
           {data.recentSessions.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد جلسات مسجلة في آخر 60 يوماً.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">{tr("لا توجد جلسات مسجلة في آخر 60 يوماً.")}</p>
           ) : (
             <ul className="divide-y">
               {data.recentSessions.map((s, i) => (
                 <li key={i} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium">{SESSION_TYPE_LABELS[s.type]} — سورة {surahName(s.surahNumber)}
-                      {s.fromAyah && s.toAyah ? ` (الآيات ${s.fromAyah}–${s.toAyah})` : ''}</p>
+                    <p className="font-medium">{SESSION_TYPE_LABELS[s.type]}{' '}{tr("— سورة")}{' '}{surahName(s.surahNumber)}
+                      {s.fromAyah && s.toAyah ? tr(" (الآيات {v0}–{v1})", { v0: s.fromAyah, v1: s.toAyah }) : ''}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{dateAr(s.date)} · {s.teacherName ?? ''}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {s.ayahCount ? <Badge variant="outline">{s.ayahCount} آية</Badge> : null}
+                    {s.ayahCount ? <Badge variant="outline">{s.ayahCount}{' '}{tr("آية")}</Badge> : null}
                     {s.grade ? <StatusBadge variant={s.grade === 'EXCELLENT' ? 'success' : s.grade === 'NEEDS_WORK' ? 'warn' : 'muted'}>{GRADE_LABELS[s.grade]}</StatusBadge> : null}
                   </div>
                 </li>
@@ -305,10 +297,10 @@ export function PortalApp() {
           )}
         </section>
 
-        <section aria-label="الحضور" className="glass rounded-lg border">
-          <h2 className="font-semibold px-4 py-3 border-b">سجل الحضور (آخر 60 يوماً)</h2>
+        <section aria-label={tr("الحضور")} className="glass rounded-lg border">
+          <h2 className="font-semibold px-4 py-3 border-b">{tr("سجل الحضور (آخر 60 يوماً)")}</h2>
           {data.attendance.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد سجلات حضور بعد.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">{tr("لا توجد سجلات حضور بعد.")}</p>
           ) : (
             <ul className="divide-y">
               {data.attendance.map((a, i) => (
@@ -324,14 +316,14 @@ export function PortalApp() {
         </section>
 
         {data.certificates.length > 0 ? (
-          <section aria-label="شهادات الطالب" className="glass rounded-lg border">
-            <h2 className="font-semibold px-4 py-3 border-b">الشهادات</h2>
+          <section aria-label={tr("شهادات الطالب")} className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">{tr("الشهادات")}</h2>
             <ul className="divide-y">
               {data.certificates.map((c) => (
                 <li key={c.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium">{c.title || CERTIFICATE_KIND_LABELS[c.kind] || c.kind}{c.juzCount ? ` — ${c.juzCount} جزء` : ''}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">رقم الشهادة: <span dir="ltr">{c.serial}</span> · {dateAr(c.issuedAt)}</p>
+                    <p className="font-medium">{c.title || CERTIFICATE_KIND_LABELS[c.kind] || c.kind}{c.juzCount ? tr(" — {v0} جزء", { v0: c.juzCount }) : ''}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{tr("رقم الشهادة:")}{' '}<span dir="ltr">{c.serial}</span> · {dateAr(c.issuedAt)}</p>
                   </div>
                   {c.grade ? <StatusBadge variant={c.grade === 'EXCELLENT' ? 'success' : c.grade === 'NEEDS_WORK' ? 'warn' : 'muted'}>{GRADE_LABELS[c.grade] ?? c.grade}</StatusBadge> : null}
                 </li>

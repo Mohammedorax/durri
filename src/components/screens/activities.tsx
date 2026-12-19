@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة الأنشطة والمسابقات والفعاليات + المشاركون والنتائج
 import { useState } from 'react';
@@ -63,43 +64,43 @@ export function ActivitiesScreen() {
   });
 
   const archive = useAction(async (r: ActivityRow, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة النشاط' : 'استرجاع النشاط',
-      target ? `أرشفة «${r.title}»؟ تبقى نتائج المشاركين محفوظة.` : `استرجاع «${r.title}»؟`,
-      target, target ? 'أرشفة' : 'استرجاع');
+    const ok = await confirm(target ? tr('أرشفة النشاط') : tr('استرجاع النشاط'),
+      target ? tr("أرشفة «{v0}»؟ تبقى نتائج المشاركين محفوظة.", { v0: r.title }) : tr("استرجاع «{v0}»؟", { v0: r.title }),
+      target, target ? tr('أرشفة') : tr('استرجاع'));
     if (!ok) return CANCELLED;
     await api(`/api/activities/${r.id}/manage`, { method: 'POST', body: { archive: target } });
     qc.invalidateQueries({ queryKey: ['activities'] });
   }, { successMessage: null });
 
   const columns: Column<ActivityRow>[] = [
-    { key: 'title', label: 'العنوان', sortable: true, render: (r) => <span className="inline-flex items-center gap-2 font-medium"><ColorDot color={r.color} />{r.title}</span> },
-    { key: 'type', label: 'النوع', render: (r) => ACTIVITY_TYPE_LABELS[r.type] ?? r.type },
-    { key: 'startsAt', label: 'الموعد', sortable: true, render: (r) => dateTimeAr(r.startsAt) },
-    { key: 'mosqueName', label: 'النطاق', render: (r) => r.mosqueName ?? `${r.complexName} (المجمع)` },
-    { key: 'participantsCount', label: 'المشاركون', className: 'tabular-nums' },
+    { key: 'title', label: tr('العنوان'), sortable: true, render: (r) => <span className="inline-flex items-center gap-2 font-medium"><ColorDot color={r.color} />{r.title}</span> },
+    { key: 'type', label: tr('النوع'), render: (r) => ACTIVITY_TYPE_LABELS[r.type] ?? r.type },
+    { key: 'startsAt', label: tr('الموعد'), sortable: true, render: (r) => dateTimeAr(r.startsAt) },
+    { key: 'mosqueName', label: tr('النطاق'), render: (r) => r.mosqueName ?? tr("{v0} (المجمع)", { v0: r.complexName }) },
+    { key: 'participantsCount', label: tr('المشاركون'), className: 'tabular-nums' },
     {
-      key: 'status', label: 'الحالة',
+      key: 'status', label: tr('الحالة'),
       render: (r) => (
         <span className="inline-flex items-center gap-2">
           <StatusBadge variant={STATUS_VARIANT[r.status] ?? 'muted'}>{ACTIVITY_STATUS_LABELS[r.status] ?? r.status}</StatusBadge>
-          {r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : null}
+          {r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : null}
         </span>
       ),
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !r.archivedAt ? (
         <div className="flex gap-1">
           {canManage ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => setParticipants(r)}><Trophy className="size-4" aria-hidden /> النتائج</Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.title}`}><Pencil className="size-4" /></Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive.run(r, true)} aria-label={`أرشفة ${r.title}`}><Archive className="size-4" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => setParticipants(r)}><Trophy className="size-4" aria-hidden />{' '}{tr("النتائج")}</Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.title })}><Pencil className="size-4" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive.run(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.title })}><Archive className="size-4" /></Button>
             </>
           ) : null}
         </div>
       ) : canManage ? (
-        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive.run(r, false)} aria-label={`استرجاع ${r.title}`}><ArchiveRestore className="size-4" /></Button>
+        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive.run(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.title })}><ArchiveRestore className="size-4" /></Button>
       ) : null,
     },
   ];
@@ -107,7 +108,7 @@ export function ActivitiesScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="الأنشطة والمسابقات" subtitle="الفعاليات والمسابقات ونتائج المشاركين" />
+      <PageHeader title={tr("الأنشطة والمسابقات")} subtitle={tr("الفعاليات والمسابقات ونتائج المشاركين")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -117,26 +118,25 @@ export function ActivitiesScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage={url.mosqueId || url.type || q ? 'لا توجد أنشطة مطابقة للفلتر' : 'لا توجد أنشطة بعد' + (canManage ? ' — ابدأ بـ«نشاط جديد»' : '')}
+        emptyMessage={url.mosqueId || url.type || q ? tr('لا توجد أنشطة مطابقة للفلتر') : tr('لا توجد أنشطة بعد') + (canManage ? tr(' — ابدأ بـ«نشاط جديد»') : '')}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => setUrl({ q: v, page: '1' })} placeholder="بحث بالعنوان" />
+            <SearchBar value={q} onChange={(v) => setUrl({ q: v, page: '1' })} placeholder={tr("بحث بالعنوان")} />
             <select value={url.type} onChange={(e) => setUrl({ type: e.target.value, page: '1' })}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالنوع">
-              <option value="">كل الأنواع</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالنوع")}>
+              <option value="">{tr("كل الأنواع")}</option>
               {Object.entries(ACTIVITY_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             {dropdowns && dropdowns.mosques.length > 1 ? (
               <select value={url.mosqueId} onChange={(e) => setUrl({ mosqueId: e.target.value, page: '1' })}
-                className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالمسجد">
-                <option value="">كل المساجد والمجمعات</option>
+                className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالمسجد")}>
+                <option value="">{tr("كل المساجد والمجمعات")}</option>
                 {dropdowns.mosques.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             ) : null}
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-                <Plus className="size-4" aria-hidden /> نشاط جديد
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("نشاط جديد")}</Button>
             ) : null}
           </div>
         }
@@ -190,7 +190,7 @@ function ActivityFormDialog({ open, value, onClose, onSaved }: {
 
   const save = useAction(async () => {
     if (endsIso && startsIso && endsIso < startsIso) {
-      toast.error('وقت النهاية قبل وقت البداية', { description: 'صحّح الموعد ثم أعد الحفظ.' });
+      toast.error(tr('وقت النهاية قبل وقت البداية'), { description: tr('صحّح الموعد ثم أعد الحفظ.') });
       return CANCELLED;
     }
     const body = {
@@ -206,24 +206,24 @@ function ActivityFormDialog({ open, value, onClose, onSaved }: {
       ? api(`/api/activities/${value.id}`, { method: 'PATCH', body })
       : api('/api/activities', { method: 'POST', body }));
   }, {
-    successMessage: 'تم الحفظ',
+    successMessage: tr('تم الحفظ'),
     onSuccess: () => { onSaved(); onClose(); },
   });
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{value ? 'تعديل نشاط' : 'نشاط جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{value ? tr('تعديل نشاط') : tr('نشاط جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!missingComplex) save.run(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="a-title">العنوان</Label>
+            <Label htmlFor="a-title">{tr("العنوان")}</Label>
             <Input id="a-title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={150} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <SelectField id="a-type" label="النوع" value={type} onChange={setType}>
+            <SelectField id="a-type" label={tr("النوع")} value={type} onChange={setType}>
               {Object.entries(ACTIVITY_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </SelectField>
-            <SelectField id="a-status" label="الحالة" value={status} onChange={setStatus}>
+            <SelectField id="a-status" label={tr("الحالة")} value={status} onChange={setStatus}>
               {Object.entries(ACTIVITY_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </SelectField>
           </div>
@@ -231,47 +231,47 @@ function ActivityFormDialog({ open, value, onClose, onSaved }: {
           {/* نطاق النشاط حسب نطاق الجلسة: مسجد ثابت لمشرف المسجد، مجمع+مسجد اختياري لمديره، ومجمع إلزامي للمدير العام */}
           {scopeType === 'mosque' ? (
             <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
-              <span className="text-muted-foreground">المسجد: </span>
-              {(dropdowns?.mosques ?? []).find((m) => m.id === fixedMosqueId)?.name ?? 'مسجدك'}
+              <span className="text-muted-foreground">{tr("المسجد:")}{' '}</span>
+              {(dropdowns?.mosques ?? []).find((m) => m.id === fixedMosqueId)?.name ?? tr('مسجدك')}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               {scopeType === 'global' ? (
-                <SelectField id="a-complex" label="المجمع" value={complexId} onChange={(v) => { setComplexId(v); setMosqueId(''); }} required>
-                  <option value="">اختر المجمع</option>
+                <SelectField id="a-complex" label={tr("المجمع")} value={complexId} onChange={(v) => { setComplexId(v); setMosqueId(''); }} required>
+                  <option value="">{tr("اختر المجمع")}</option>
                   {(dropdowns?.complexes ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </SelectField>
               ) : null}
-              <SelectField id="a-mosque" label="المسجد (اختياري)" value={mosqueId} onChange={setMosqueId} disabled={scopeType === 'global' && !complexId}>
-                <option value="">على مستوى المجمع — كل المساجد</option>
+              <SelectField id="a-mosque" label={tr("المسجد (اختياري)")} value={mosqueId} onChange={setMosqueId} disabled={scopeType === 'global' && !complexId}>
+                <option value="">{tr("على مستوى المجمع — كل المساجد")}</option>
                 {mosques.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </SelectField>
             </div>
           )}
 
-          <SelectField id="a-color" label="اللون المميز" value={color} onChange={setColor}>
-            <option value="">بلا لون</option>
+          <SelectField id="a-color" label={tr("اللون المميز")} value={color} onChange={setColor}>
+            <option value="">{tr("بلا لون")}</option>
             {ENTITY_COLORS.map((c) => <option key={c.hex} value={c.hex}>{c.label}</option>)}
           </SelectField>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="a-starts">البداية</Label>
+              <Label htmlFor="a-starts">{tr("البداية")}</Label>
               <Input id="a-starts" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="a-ends">النهاية (اختياري)</Label>
+              <Label htmlFor="a-ends">{tr("النهاية (اختياري)")}</Label>
               <Input id="a-ends" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)}
                 min={startsAt || undefined} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="a-desc">الوصف</Label>
+            <Label htmlFor="a-desc">{tr("الوصف")}</Label>
             <textarea id="a-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={1000}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending || missingComplex}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending || missingComplex}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -320,30 +320,30 @@ function ParticipantsDialog({ activity, onClose }: { activity: ActivityRow; onCl
       notes: e.notes || null,
     }));
     if (list.some((x) => (x.score !== null && Number.isNaN(x.score)) || (x.rank !== null && Number.isNaN(x.rank)))) {
-      toast.error('النقاط والمركز يجب أن يكونا رقمين');
+      toast.error(tr('النقاط والمركز يجب أن يكونا رقمين'));
       return CANCELLED;
     }
     await api(`/api/activities/${activity.id}/manage`, { method: 'PUT', body: { entries: list } });
     qc.invalidateQueries({ queryKey: ['activity-participants'] });
     qc.invalidateQueries({ queryKey: ['activities'] });
-  }, { successMessage: 'تم حفظ المشاركين والنتائج' });
+  }, { successMessage: tr('تم حفظ المشاركين والنتائج') });
 
   const clearAll = useAction(async () => {
-    const ok = await confirm('إفراغ المشاركين', `حذف كل مشاركي «${activity.title}» ونتائجهم نهائياً؟ لا يمكن التراجع.`, true, 'حذف الكل');
+    const ok = await confirm(tr('إفراغ المشاركين'), tr("حذف كل مشاركي «{v0}» ونتائجهم نهائياً؟ لا يمكن التراجع.", { v0: activity.title }), true, tr('حذف الكل'));
     if (!ok) return CANCELLED;
     await api(`/api/activities/${activity.id}/manage`, { method: 'PUT', body: { entries: [], clear: true } });
     setEntries({}); setNames({});
     qc.invalidateQueries({ queryKey: ['activities'] });
-  }, { successMessage: 'تم حذف كل المشاركين' });
+  }, { successMessage: tr('تم حذف كل المشاركين') });
 
   const rows = Object.entries(entries);
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent dir={uiDir()} className="max-w-xl max-h-[90vh] overflow-y-auto">
         {element}
-        <DialogHeader><DialogTitle>المشاركون — {activity.title}</DialogTitle></DialogHeader>
-        {current.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
+        <DialogHeader><DialogTitle>{tr("المشاركون —")}{' '}{activity.title}</DialogTitle></DialogHeader>
+        {current.isLoading ? <p className="text-sm text-muted-foreground">{tr("جارٍ التحميل…")}</p> : null}
         {current.error ? <p className="text-sm text-destructive">{(current.error as Error).message}</p> : null}
         <ul className="space-y-2">
           {rows.map(([sid, e]) => (
@@ -351,22 +351,22 @@ function ParticipantsDialog({ activity, onClose }: { activity: ActivityRow; onCl
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium">{names[sid] ?? sid}</p>
                 <Button variant="ghost" size="icon" className="size-9 p-1 text-muted-foreground hover:text-destructive" onClick={() => remove(sid)}
-                  aria-label={`إزالة ${names[sid] ?? ''} من المشاركين`}><Trash2 className="size-4" aria-hidden /></Button>
+                  aria-label={tr("إزالة {v0} من المشاركين", { v0: names[sid] ?? '' })}><Trash2 className="size-4" aria-hidden /></Button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <Input placeholder="النقاط" type="number" aria-label={`نقاط ${names[sid] ?? ''}`} value={e.score}
+                <Input placeholder={tr("النقاط")} type="number" aria-label={tr("نقاط {v0}", { v0: names[sid] ?? '' })} value={e.score}
                   onChange={(ev) => setField(sid, 'score', ev.target.value)} />
-                <Input placeholder="المركز" type="number" min={1} max={9999} aria-label={`مركز ${names[sid] ?? ''}`} value={e.rank}
+                <Input placeholder={tr("المركز")} type="number" min={1} max={9999} aria-label={tr("مركز {v0}", { v0: names[sid] ?? '' })} value={e.rank}
                   onChange={(ev) => setField(sid, 'rank', ev.target.value)} />
-                <Input placeholder="ملاحظات" maxLength={300} aria-label={`ملاحظات ${names[sid] ?? ''}`} value={e.notes}
+                <Input placeholder={tr("ملاحظات")} maxLength={300} aria-label={tr("ملاحظات {v0}", { v0: names[sid] ?? '' })} value={e.notes}
                   onChange={(ev) => setField(sid, 'notes', ev.target.value)} />
               </div>
             </li>
           ))}
-          {rows.length === 0 && !current.isLoading ? <li className="text-sm text-muted-foreground">لا مشاركون بعد — أضف طالباً من الأسفل ثم احفظ.</li> : null}
+          {rows.length === 0 && !current.isLoading ? <li className="text-sm text-muted-foreground">{tr("لا مشاركون بعد — أضف طالباً من الأسفل ثم احفظ.")}</li> : null}
         </ul>
         <div className="border-t pt-3">
-          <StudentPicker id="add-participant" label="إضافة مشارك" value="" excludeIds={rows.map(([sid]) => sid)} mosqueId={activity.mosqueId ?? undefined}
+          <StudentPicker id="add-participant" label={tr("إضافة مشارك")} value="" excludeIds={rows.map(([sid]) => sid)} mosqueId={activity.mosqueId ?? undefined}
             onChange={(id, s) => {
               if (!id || !s) return;
               setNames((n) => ({ ...n, [id]: s.name }));
@@ -374,9 +374,9 @@ function ParticipantsDialog({ activity, onClose }: { activity: ActivityRow; onCl
             }} />
         </div>
         <DialogFooter className="flex-row justify-start gap-2">
-          <Button className="bg-brand hover:bg-brand-strong" onClick={() => save.run()} disabled={save.pending || current.isLoading || rows.length === 0}>حفظ النتائج</Button>
-          <Button variant="outline" className="text-destructive" onClick={() => clearAll.run()} disabled={clearAll.pending || rows.length === 0}>حذف الكل</Button>
-          <Button variant="outline" onClick={onClose}>إغلاق</Button>
+          <Button className="bg-brand hover:bg-brand-strong" onClick={() => save.run()} disabled={save.pending || current.isLoading || rows.length === 0}>{tr("حفظ النتائج")}</Button>
+          <Button variant="outline" className="text-destructive" onClick={() => clearAll.run()} disabled={clearAll.pending || rows.length === 0}>{tr("حذف الكل")}</Button>
+          <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة المعلمين
 import { useState } from 'react';
@@ -38,39 +39,39 @@ export function TeachersScreen() {
   });
 
   const archive = async (r: TeacherRow, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة المعلم' : 'استرجاع المعلم',
-      target ? `سيتم أرشفة «${r.name}» وإيقاف حسابه وجلسته. لا يمكن الأرشفة قبل نقل حلقاته.` : `سيتم استرجاع «${r.name}» وإعادة تفعيل حسابه.`);
+    const ok = await confirm(target ? tr('أرشفة المعلم') : tr('استرجاع المعلم'),
+      target ? tr("سيتم أرشفة «{v0}» وإيقاف حسابه وجلسته. لا يمكن الأرشفة قبل نقل حلقاته.", { v0: r.name }) : tr("سيتم استرجاع «{v0}» وإعادة تفعيل حسابه.", { v0: r.name }));
     if (!ok) return;
     try {
       await api(`/api/teachers/${r.id}/archive`, { method: 'POST', body: { archive: target } });
-      toast.success(target ? 'تمت الأرشفة' : 'تم الاسترجاع');
+      toast.success(target ? tr('تمت الأرشفة') : tr('تم الاسترجاع'));
       qc.invalidateQueries({ queryKey: ['teachers'] });
     } catch (e) { toast.error((e as Error).message); }
   };
 
   const columns: Column<TeacherRow>[] = [
-    { key: 'name', label: 'الاسم', sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'employeeNo', label: 'الرقم الوظيفي', className: 'font-mono', render: (r) => <span dir="ltr">{r.employeeNo ?? '—'}</span> },
-    { key: 'specialization', label: 'التخصص', render: (r) => r.specialization ?? '—' },
-    { key: 'phone', label: 'الهاتف', render: (r) => <span dir="ltr">{r.phone ?? '—'}</span> },
+    { key: 'name', label: tr('الاسم'), sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'employeeNo', label: tr('الرقم الوظيفي'), className: 'font-mono', render: (r) => <span dir="ltr">{r.employeeNo ?? '—'}</span> },
+    { key: 'specialization', label: tr('التخصص'), render: (r) => r.specialization ?? '—' },
+    { key: 'phone', label: tr('الهاتف'), render: (r) => <span dir="ltr">{r.phone ?? '—'}</span> },
     {
-      key: 'halaqat', label: 'الحلقات',
-      render: (r) => r.halaqat.length ? r.halaqat.map((h) => h.name).join('، ') : '—',
+      key: 'halaqat', label: tr('الحلقات'),
+      render: (r) => r.halaqat.length ? r.halaqat.map((h) => h.name).join(tr('، ')) : '—',
     },
     {
-      key: 'status', label: 'الحالة',
-      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : r.isActive ? <span className="text-xs text-brand">نشط</span> : <span className="text-xs text-warn-ink">موقوف</span>,
+      key: 'status', label: tr('الحالة'),
+      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : r.isActive ? <span className="text-xs text-brand">{tr("نشط")}</span> : <span className="text-xs text-warn-ink">{tr("موقوف")}</span>,
     },
-    { key: 'lastActiveAt', label: 'آخر نشاط', render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
+    { key: 'lastActiveAt', label: tr('آخر نشاط'), render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !r.archivedAt ? (
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={`أرشفة ${r.name}`}><Archive className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
         </div>
       ) : (
-        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={`استرجاع ${r.name}`}><Archive className="size-4" /></Button>
+        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
       ),
     },
   ];
@@ -78,7 +79,7 @@ export function TeachersScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="المعلمون" subtitle="معلمو حلقات التحفيظ داخل نطاقك" />
+      <PageHeader title={tr("المعلمون")} subtitle={tr("معلمو حلقات التحفيظ داخل نطاقك")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -88,13 +89,12 @@ export function TeachersScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا يوجد معلمون"
+        emptyMessage={tr("لا يوجد معلمون")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالاسم أو الهاتف" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث بالاسم أو الهاتف")} />
             <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-              <Plus className="size-4" aria-hidden /> معلم جديد
-            </Button>
+              <Plus className="size-4" aria-hidden />{' '}{tr("معلم جديد")}</Button>
           </div>
         }
       />
@@ -128,53 +128,53 @@ function TeacherFormDialog({ open, teacher, onClose, onSaved }: {
     mutationFn: () => teacher?.id
       ? api(`/api/teachers/${teacher.id}`, { method: 'PATCH', body: { name, phone: phone || null, employeeNo: employeeNo || null, specialization: specialization || null } })
       : api('/api/teachers', { method: 'POST', body: { name, username, password, phone: phone || null, employeeNo: employeeNo || null, specialization: specialization || null, mosqueId } }),
-    onSuccess: () => { toast.success('تم الحفظ'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم الحفظ')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{teacher ? `تعديل: ${teacher.name}` : 'معلم جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{teacher ? tr("تعديل: {v0}", { v0: teacher.name }) : tr('معلم جديد')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="t-name">الاسم</Label>
+            <Label htmlFor="t-name">{tr("الاسم")}</Label>
             <Input id="t-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           {!teacher ? (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="t-username">اسم المستخدم (إنجليزي)</Label>
+                <Label htmlFor="t-username">{tr("اسم المستخدم (إنجليزي)")}</Label>
                 <Input id="t-username" dir="ltr" className="text-left" value={username} onChange={(e) => setUsername(e.target.value)} required />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="t-password">كلمة المرور</Label>
+                <Label htmlFor="t-password">{tr("كلمة المرور")}</Label>
                 <PasswordField id="t-password" value={password} onChange={setPassword} required minLength={8} />
               </div>
             </div>
           ) : null}
           {!teacher ? (
-            <SelectField id="t-mosque" label="المسجد" value={mosqueId} onChange={setMosqueId} required>
-              <option value="">اختر المسجد</option>
+            <SelectField id="t-mosque" label={tr("المسجد")} value={mosqueId} onChange={setMosqueId} required>
+              <option value="">{tr("اختر المسجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
             </SelectField>
           ) : null}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="t-employee">الرقم الوظيفي</Label>
+              <Label htmlFor="t-employee">{tr("الرقم الوظيفي")}</Label>
               <Input id="t-employee" dir="ltr" className="text-left" value={employeeNo} onChange={(e) => setEmployeeNo(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="t-phone">الهاتف</Label>
+              <Label htmlFor="t-phone">{tr("الهاتف")}</Label>
               <Input id="t-phone" dir="ltr" className="text-left" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="t-spec">التخصص</Label>
+            <Label htmlFor="t-spec">{tr("التخصص")}</Label>
             <Input id="t-spec" value={specialization} onChange={(e) => setSpecialization(e.target.value)} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending || (!teacher && !mosqueId)}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending || (!teacher && !mosqueId)}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

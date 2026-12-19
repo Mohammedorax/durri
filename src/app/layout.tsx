@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
+import { AppToaster } from "@/components/app-toaster";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { PRELOAD_THEME_SNIPPET, CHROME_COLORS } from "@/lib/theme";
 
@@ -40,7 +40,7 @@ export default function RootLayout({
       <body className="antialiased bg-background text-foreground font-sans">
         <ServiceWorkerRegister />
         {children}
-        <Toaster position="top-center" dir="rtl" richColors />
+        <AppToaster />
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/i18n';
 
 // شاشة شرح الصلاحيات: ما يستطيع كل دور قراءته وتعديله (مصدرها نفس مصفوفة الخادم)
 import { useQuery } from '@tanstack/react-query';
@@ -23,22 +24,22 @@ export function PermissionsScreen() {
     queryFn: () => api('/api/permissions'),
   });
   if (isLoading) return <LoadingView />;
-  if (error || !data) return <ErrorView message="تعذر تحميل مصفوفة الصلاحيات" onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorView message={tr("تعذر تحميل مصفوفة الصلاحيات")} onRetry={() => refetch()} />;
 
   const byRole = Object.fromEntries(data.roles.map((r) => [r.role, r.permissions]));
   const groups = [...new Set(data.permissions.map((p) => p.group))];
 
   return (
     <div>
-      <PageHeader title="شرح الصلاحيات" subtitle="التحقق يتم على الخادم عند كل قراءة أو تعديل — هذا الجدول توثيقي وينعكس فوراً من نفس المصدر" />
+      <PageHeader title={tr("شرح الصلاحيات")} subtitle={tr("التحقق يتم على الخادم عند كل قراءة أو تعديل — هذا الجدول توثيقي وينعكس فوراً من نفس المصدر")} />
       <div className="glass rounded-lg border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/50">
-                <th className="text-right px-3 py-2 border-b">الصلاحية</th>
+                <th className="text-right px-3 py-2 border-b">{tr("الصلاحية")}</th>
                 {ROLE_ORDER.map((r) => (
-                  <th key={r} className="text-center px-2 py-2 border-b whitespace-nowrap">{ROLE_SHORT[r]}</th>
+                  <th key={r} className="text-center px-2 py-2 border-b whitespace-nowrap">{tr(ROLE_SHORT[r] ?? r)}</th>
                 ))}
               </tr>
             </thead>
@@ -59,7 +60,7 @@ export function PermissionsScreen() {
                         const has = perms.includes('*') || perms.includes(p.key);
                         return (
                           <td key={r} className="text-center px-2 py-2">
-                            {has ? <Check className="size-4 text-brand inline" aria-label="مسموح" /> : <Minus className="size-4 text-muted-foreground/40 inline" aria-label="غير مسموح" />}
+                            {has ? <Check className="size-4 text-brand inline" aria-label={tr("مسموح")} /> : <Minus className="size-4 text-muted-foreground/40 inline" aria-label={tr("غير مسموح")} />}
                           </td>
                         );
                       })}
@@ -71,9 +72,7 @@ export function PermissionsScreen() {
           </table>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground mt-3">
-        نطاق البيانات: مدير المجمع يرى بيانات مجمعه فقط، ومشرف المسجد والمعلم بيانات مساجدهم/حلقاتهم فقط — حتى عبر استدعاء API مباشر.
-      </p>
+      <p className="text-xs text-muted-foreground mt-3">{tr("نطاق البيانات: مدير المجمع يرى بيانات مجمعه فقط، ومشرف المسجد والمعلم بيانات مساجدهم/حلقاتهم فقط — حتى عبر استدعاء API مباشر.")}</p>
     </div>
   );
 }

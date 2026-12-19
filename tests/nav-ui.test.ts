@@ -32,7 +32,7 @@ describe('الشريط الجانبي — مجموعات قابلة للطي', (
 
   test('معالم الوصول باقية: aria-current للبند وعنوان منطقة التنقل', () => {
     expect(PAGE).toContain("aria-current={active ? 'page' : undefined}");
-    expect(PAGE).toContain('aria-label="التنقل الرئيسي"');
+    expect(PAGE).toContain('aria-label={tr("التنقل الرئيسي")}');
   });
 });
 

@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة حلقات التحفيظ + تسجيل الطلاب في الحلقة
 import { useState } from 'react';
@@ -47,40 +48,40 @@ export function HalaqatScreen() {
   });
 
   const archive = async (r: HalaqahRow, target: boolean) => {
-    const ok = await confirm(target ? 'أرشفة الحلقة' : 'استرجاع الحلقة',
-      target ? `سيتم أرشفة «${r.name}». لا يمكن الأرشفة إذا كان بها طلاب نشطون.` : `سيتم استرجاع «${r.name}».`);
+    const ok = await confirm(target ? tr('أرشفة الحلقة') : tr('استرجاع الحلقة'),
+      target ? tr("سيتم أرشفة «{v0}». لا يمكن الأرشفة إذا كان بها طلاب نشطون.", { v0: r.name }) : tr("سيتم استرجاع «{v0}».", { v0: r.name }));
     if (!ok) return;
     try {
       await api(`/api/halaqat/${r.id}/archive`, { method: 'POST', body: { archive: target } });
-      toast.success(target ? 'تمت الأرشفة' : 'تم الاسترجاع');
+      toast.success(target ? tr('تمت الأرشفة') : tr('تم الاسترجاع'));
       qc.invalidateQueries({ queryKey: ['halaqat'] });
     } catch (e) { toast.error((e as Error).message); }
   };
 
   const columns: Column<HalaqahRow>[] = [
-    { key: 'name', label: 'الحلقة', sortable: true, render: (r) => <span className="inline-flex items-center gap-2 font-medium"><ColorDot color={r.color} />{r.name}</span> },
-    { key: 'mosqueName', label: 'المسجد' },
-    { key: 'teacherName', label: 'المعلم', render: (r) => r.teacherName ?? <span className="text-muted-foreground">غير مسند</span> },
-    { key: 'levelName', label: 'المستوى', render: (r) => r.levelName ?? '—' },
-    { key: 'studentsCount', label: 'الطلاب', render: (r) => `${r.studentsCount}${r.capacity ? ` / ${r.capacity}` : ''}` },
+    { key: 'name', label: tr('الحلقة'), sortable: true, render: (r) => <span className="inline-flex items-center gap-2 font-medium"><ColorDot color={r.color} />{r.name}</span> },
+    { key: 'mosqueName', label: tr('المسجد') },
+    { key: 'teacherName', label: tr('المعلم'), render: (r) => r.teacherName ?? <span className="text-muted-foreground">{tr("غير مسند")}</span> },
+    { key: 'levelName', label: tr('المستوى'), render: (r) => r.levelName ?? '—' },
+    { key: 'studentsCount', label: tr('الطلاب'), render: (r) => `${r.studentsCount}${r.capacity ? ` / ${r.capacity}` : ''}` },
     {
-      key: 'status', label: 'الحالة',
-      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">مؤرشف</span> : <span className="text-xs text-brand dark:text-brand-soft">نشطة</span>,
+      key: 'status', label: tr('الحالة'),
+      render: (r) => r.archivedAt ? <span className="text-xs text-muted-foreground">{tr("مؤرشف")}</span> : <span className="text-xs text-brand dark:text-brand-soft">{tr("نشطة")}</span>,
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !r.archivedAt ? (
         <div className="flex gap-1">
           {canManage ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => setEnrolling(r)}><Users className="size-4" aria-hidden /> الطلاب</Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={`أرشفة ${r.name}`}><Archive className="size-4" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => setEnrolling(r)}><Users className="size-4" aria-hidden />{' '}{tr("الطلاب")}</Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+              <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, true)} aria-label={tr("أرشفة {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
             </>
           ) : null}
         </div>
       ) : canManage ? (
-        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={`استرجاع ${r.name}`}><Archive className="size-4" /></Button>
+        <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive(r, false)} aria-label={tr("استرجاع {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
       ) : null,
     },
   ];
@@ -88,7 +89,7 @@ export function HalaqatScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="حلقات التحفيظ" subtitle="الحلقات ونسب إشغالها داخل نطاقك" />
+      <PageHeader title={tr("حلقات التحفيظ")} subtitle={tr("الحلقات ونسب إشغالها داخل نطاقك")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -98,20 +99,19 @@ export function HalaqatScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا توجد حلقات"
+        emptyMessage={tr("لا توجد حلقات")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث باسم الحلقة" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث باسم الحلقة")} />
             <select value={mosqueId} onChange={(e) => { setMosqueId(e.target.value); setPage(1); }}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالمسجد">
-              <option value="">كل المساجد</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالمسجد")}>
+              <option value="">{tr("كل المساجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             {/* بوابة الصلاحية: زر الإضافة يظهر فقط لمن يملك halaqat:manage — والخادم يفرضها دائماً */}
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-                <Plus className="size-4" aria-hidden /> حلقة جديدة
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("حلقة جديدة")}</Button>
             ) : null}
           </div>
         }
@@ -183,56 +183,56 @@ function HalaqahFormDialog({ open, value, dropdowns, onClose, onSaved }: {
         ? api(`/api/halaqat/${value.id}`, { method: 'PATCH', body })
         : api('/api/halaqat', { method: 'POST', body });
     },
-    onSuccess: () => { toast.success('تم الحفظ'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم الحفظ')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{value ? `تعديل: ${value.name}` : 'حلقة جديدة'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{value ? tr("تعديل: {v0}", { v0: value.name }) : tr('حلقة جديدة')}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="h-name">اسم الحلقة</Label>
+            <Label htmlFor="h-name">{tr("اسم الحلقة")}</Label>
             <Input id="h-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
-          <SelectField id="h-mosque" label="المسجد" value={mosqueId}
+          <SelectField id="h-mosque" label={tr("المسجد")} value={mosqueId}
             onChange={(v) => { setMosqueId(v); setTeacherId(''); setLevelId(''); }} required>
-            <option value="">اختر المسجد</option>
+            <option value="">{tr("اختر المسجد")}</option>
             {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
           </SelectField>
           <div className="grid grid-cols-2 gap-3">
-            <SelectField id="h-teacher" label="المعلم" value={teacherId} onChange={setTeacherId}>
-              <option value="">بدون معلم</option>
+            <SelectField id="h-teacher" label={tr("المعلم")} value={teacherId} onChange={setTeacherId}>
+              <option value="">{tr("بدون معلم")}</option>
               {teacherItems.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </SelectField>
             <div className="space-y-1.5">
-              <Label htmlFor="h-capacity">السعة</Label>
+              <Label htmlFor="h-capacity">{tr("السعة")}</Label>
               <Input id="h-capacity" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <SelectField id="h-level" label="المستوى" value={levelId} onChange={setLevelId}>
-              <option value="">بدون مستوى</option>
+            <SelectField id="h-level" label={tr("المستوى")} value={levelId} onChange={setLevelId}>
+              <option value="">{tr("بدون مستوى")}</option>
               {levelItems.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </SelectField>
-            <SelectField id="h-gender" label="النوع" value={gender} onChange={setGender}>
-              <option value="">غير محدد</option>
-              <option value="MALE">طلاب</option>
-              <option value="FEMALE">طالبات</option>
+            <SelectField id="h-gender" label={tr("النوع")} value={gender} onChange={setGender}>
+              <option value="">{tr("غير محدد")}</option>
+              <option value="MALE">{tr("طلاب")}</option>
+              <option value="FEMALE">{tr("طالبات")}</option>
             </SelectField>
           </div>
-          <SelectField id="h-color" label="اللون المميز" value={color} onChange={setColor}>
-            <option value="">بلا لون</option>
+          <SelectField id="h-color" label={tr("اللون المميز")} value={color} onChange={setColor}>
+            <option value="">{tr("بلا لون")}</option>
             {ENTITY_COLORS.map((c) => <option key={c.hex} value={c.hex}>{c.label}</option>)}
           </SelectField>
           <div className="space-y-1.5">
-            <Label htmlFor="h-notes">ملاحظات</Label>
+            <Label htmlFor="h-notes">{tr("ملاحظات")}</Label>
             <Input id="h-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -271,9 +271,9 @@ function EnrollDialog({ halaqah, onClose }: { halaqah: HalaqahRow; onClose: () =
       for (const s of [...(candidates.data?.items ?? []), ...(enrolled.data?.items ?? [])]) names.set(s.id, s.name);
       const rejected = res.rejected.map((r) => ({ id: r.id, name: names.get(r.id) ?? r.id, reason: r.reason }));
       setRejects(rejected);
-      if (res.enrolled.length) toast.success(`تم تسجيل ${res.enrolled.length} طالباً`);
+      if (res.enrolled.length) toast.success(tr("تم تسجيل {v0} طالباً", { v0: res.enrolled.length }));
       if (rejected.length) {
-        toast.error(`لم يُسجَّل ${rejected.length} طالباً: ${rejected.map((r) => `${r.name}: ${r.reason}`).join('؛ ')}`);
+        toast.error(tr("لم يُسجَّل {v0} طالباً: {v1}", { v0: rejected.length, v1: rejected.map((r) => `${r.name}: ${r.reason}`).join(tr('؛ ')) }));
       }
       setSelected(new Set());
       qc.invalidateQueries({ queryKey: ['halaqah-students'] });
@@ -283,7 +283,7 @@ function EnrollDialog({ halaqah, onClose }: { halaqah: HalaqahRow; onClose: () =
   });
 
   const unenroll = async (id: string, name: string) => {
-    const ok = await confirm('إخراج من الحلقة', `سيتم إخراج «${name}» من الحلقة مع الاحتفاظ بسجل الالتحاق.`);
+    const ok = await confirm(tr('إخراج من الحلقة'), tr("سيتم إخراج «{v0}» من الحلقة مع الاحتفاظ بسجل الالتحاق.", { v0: name }));
     if (!ok) return;
     try {
       await api(`/api/halaqat/${halaqah.id}/students/${id}`, { method: 'DELETE' });
@@ -296,24 +296,24 @@ function EnrollDialog({ halaqah, onClose }: { halaqah: HalaqahRow; onClose: () =
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>طلاب حلقة: {halaqah.name}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("طلاب حلقة:")}{' '}{halaqah.name}</DialogTitle></DialogHeader>
         {element}
-        <section aria-label="المسجلون حالياً">
-          <h3 className="text-sm font-semibold mb-2">المسجلون حالياً ({enrolled.data?.total ?? 0})</h3>
+        <section aria-label={tr("المسجلون حالياً")}>
+          <h3 className="text-sm font-semibold mb-2">{tr("المسجلون حالياً (")}{enrolled.data?.total ?? 0})</h3>
           <ul className="space-y-1 mb-4 max-h-40 overflow-y-auto">
             {enrolled.data?.items.map((s) => (
               <li key={s.id} className="flex items-center justify-between rounded border px-3 py-1.5 text-sm">
                 <span>{s.name} <span className="font-mono text-xs text-muted-foreground" dir="ltr">{s.studentCode}</span></span>
-                <Button variant="ghost" size="sm" onClick={() => unenroll(s.id, s.name)}>إخراج</Button>
+                <Button variant="ghost" size="sm" onClick={() => unenroll(s.id, s.name)}>{tr("إخراج")}</Button>
               </li>
             ))}
-            {(enrolled.data?.items.length ?? 0) === 0 ? <li className="text-sm text-muted-foreground">لا يوجد طلاب مسجلون.</li> : null}
+            {(enrolled.data?.items.length ?? 0) === 0 ? <li className="text-sm text-muted-foreground">{tr("لا يوجد طلاب مسجلون.")}</li> : null}
           </ul>
         </section>
-        <section aria-label="إضافة طلاب">
-          <h3 className="text-sm font-semibold mb-2">إضافة طلاب من نفس المسجد</h3>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الرقم" className="mb-2" aria-label="بحث" />
+        <section aria-label={tr("إضافة طلاب")}>
+          <h3 className="text-sm font-semibold mb-2">{tr("إضافة طلاب من نفس المسجد")}</h3>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("بحث بالاسم أو الرقم")} className="mb-2" aria-label={tr("بحث")} />
           <div className="max-h-60 overflow-y-auto rounded border divide-y">
             {rows.map((s) => (
               <label key={s.id} className="flex items-center justify-between px-3 py-2 text-sm cursor-pointer hover:bg-muted/50">
@@ -323,27 +323,25 @@ function EnrollDialog({ halaqah, onClose }: { halaqah: HalaqahRow; onClose: () =
                       const next = new Set(selected);
                       if (e.target.checked) next.add(s.id); else next.delete(s.id);
                       setSelected(next);
-                    }} aria-label={`تسجيل ${s.name}`} />
+                    }} aria-label={tr("تسجيل {v0}", { v0: s.name })} />
                   {s.name} <span className="font-mono text-xs text-muted-foreground" dir="ltr">{s.studentCode}</span>
                 </span>
-                {s.halaqahName ? <span className="text-xs text-muted-foreground">حالياً: {s.halaqahName}</span> : null}
+                {s.halaqahName ? <span className="text-xs text-muted-foreground">{tr("حالياً:")}{' '}{s.halaqahName}</span> : null}
               </label>
             ))}
-            {rows.length === 0 ? <p className="px-3 py-4 text-sm text-muted-foreground">لا يوجد طلاب مطابقون.</p> : null}
+            {rows.length === 0 ? <p className="px-3 py-4 text-sm text-muted-foreground">{tr("لا يوجد طلاب مطابقون.")}</p> : null}
           </div>
           {rejects.length ? (
             <div className="mt-3 rounded-md border border-danger-line bg-danger-soft p-2.5" role="alert">
-              <p className="mb-1 text-sm font-semibold text-danger-ink">طلاب لم يتم تسجيلهم ({rejects.length})</p>
+              <p className="mb-1 text-sm font-semibold text-danger-ink">{tr("طلاب لم يتم تسجيلهم (")}{rejects.length})</p>
               <ul className="list-disc space-y-0.5 ps-5 text-xs text-danger-ink">
                 {rejects.map((r) => <li key={r.id}>{r.name}: {r.reason}</li>)}
               </ul>
             </div>
           ) : null}
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">المحدد: {selected.size}{halaqah.capacity ? ` / السعة ${halaqah.capacity}` : ''}</span>
-            <Button size="sm" className="bg-brand hover:bg-brand-strong" disabled={selected.size === 0 || enroll.isPending} onClick={() => enroll.mutate()}>
-              تسجيل المحددين
-            </Button>
+            <span className="text-xs text-muted-foreground">{tr("المحدد:")}{' '}{selected.size}{halaqah.capacity ? tr(" / السعة {v0}", { v0: halaqah.capacity }) : ''}</span>
+            <Button size="sm" className="bg-brand hover:bg-brand-strong" disabled={selected.size === 0 || enroll.isPending} onClick={() => enroll.mutate()}>{tr("تسجيل المحددين")}</Button>
           </div>
         </section>
       </DialogContent>

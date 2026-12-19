@@ -16,30 +16,32 @@ export async function printContext(): Promise<AuthContext | null> {
   return getSessionContext(fakeReq);
 }
 
-export function LoginNotice({ backHref }: { backHref: string }) {
+export function LoginNotice({ backHref, lang = 'ar' }: { backHref: string; lang?: 'ar' | 'en' }) {
+  const en = lang === 'en';
   return (
-    <main className="p-10 text-center font-sans space-y-4">
-      <p>هذه الصفحة متاحة للمسجلين فقط — سجّل الدخول إلى المنصة ثم عد إليها.</p>
-      <a href={backHref} className="text-brand underline underline-offset-4">العودة إلى المنصة</a>
+    <main lang={lang} dir={en ? 'ltr' : 'rtl'} className="p-10 text-center font-sans space-y-4">
+      <p>{en ? 'This page is available to signed-in users only — sign in to the platform, then return to it.' : 'هذه الصفحة متاحة للمسجلين فقط — سجّل الدخول إلى المنصة ثم عد إليها.'}</p>
+      <a href={backHref} className="text-brand underline underline-offset-4">{en ? 'Back to the platform' : 'العودة إلى المنصة'}</a>
     </main>
   );
 }
 
-export function NotFoundNotice({ backHref, text }: { backHref: string; text: string }) {
+export function NotFoundNotice({ backHref, text, lang = 'ar' }: { backHref: string; text: string; lang?: 'ar' | 'en' }) {
+  const en = lang === 'en';
   return (
-    <main className="p-10 text-center font-sans space-y-4">
+    <main lang={lang} dir={en ? 'ltr' : 'rtl'} className="p-10 text-center font-sans space-y-4">
       <p>{text}</p>
-      <a href={backHref} className="text-brand underline underline-offset-4">العودة إلى المنصة</a>
+      <a href={backHref} className="text-brand underline underline-offset-4">{en ? 'Back to the platform' : 'العودة إلى المنصة'}</a>
     </main>
   );
 }
 
 /** ورقة A4 موحدة: الخط واللون من هوية الطباعة المحلولة، والفصل التلقائي بين الأوراق عند الطباعة */
-export function paperCss(font: string, accent: string): string {
+export function paperCss(font: string, accent: string, lang: 'ar' | 'en' = 'ar'): string {
   return `
 :root{--pf:${font};--pa:${accent || '#0e5a44'}}
 *{box-sizing:border-box}
-html{direction:rtl}
+html{direction:${lang === 'en' ? 'ltr' : 'rtl'}}
 body{margin:0;background:#f1f0ee;font-family:var(--pf);color:#1c1917}
 .sheet{width:210mm;min-height:296mm;margin:14px auto;padding:12mm 11mm;background:#fff;box-shadow:0 12px 34px -20px rgba(0,0,0,.4);page-break-after:always}
 .sheet:last-of-type{page-break-after:auto}

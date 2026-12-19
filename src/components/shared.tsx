@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // مكوّنات مشتركة: جدول بيانات عام، حالات التحميل/الفراغ/الخطأ، شريط أدوات، حوارات تأكيد
 import { ReactNode, useEffect, useRef, useState } from 'react';
@@ -44,7 +45,7 @@ export function DataTable<T>({
   if (error) {
     return (
       <ErrorView
-        message={error instanceof ApiError ? error.message : 'تعذر تحميل البيانات، تحقق من الاتصال'}
+        message={error instanceof ApiError ? error.message : tr('تعذر تحميل البيانات، تحقق من الاتصال')}
         onRetry={onRetry}
       />
     );
@@ -55,7 +56,7 @@ export function DataTable<T>({
           نفس لغة بطاقات الإعدادات، فتقرأ كل القوائم من يمين الورق بإيقاع واحد.
           flex-1 للابن المباشر: شريحة الشاشة تملأ البطاقة فلا يلتف الإجراء الأساسي إلى سطر ثانٍ */}
       {toolbar ? (
-        <div role="toolbar" aria-label="أدوات القائمة"
+        <div role="toolbar" aria-label={tr("أدوات القائمة")}
           className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-2.5 py-2 shadow-sm [&>*]:min-w-0 [&>*]:flex-1">
           {toolbar}
         </div>
@@ -76,7 +77,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => onSort(c.key)}
                         className="inline-flex min-h-10 items-center gap-1 -mx-2 -my-2.5 rounded px-2 py-2.5 hover:text-foreground"
-                        aria-label={`ترتيب حسب ${c.label}`}
+                        aria-label={tr("ترتيب حسب {v0}", { v0: c.label })}
                       >
                         {c.label}
                         {sort === c.key ? (order === 'asc' ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />) : null}
@@ -100,7 +101,7 @@ export function DataTable<T>({
                   <TableCell colSpan={columns.length}>
                     <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
                       <SearchX className="size-8" aria-hidden />
-                      <p className="text-sm">{emptyMessage ?? 'لا توجد سجلات مطابقة'}</p>
+                      <p className="text-sm">{emptyMessage ?? tr('لا توجد سجلات مطابقة')}</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -130,13 +131,13 @@ export function DataTable<T>({
           </Table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
-          <span>الإجمالي: {total}</span>
+          <span>{tr("الإجمالي:")}{' '}{total}</span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" className="size-10 p-1" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="الصفحة السابقة">
+            <Button variant="outline" size="icon" className="size-10 p-1" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={tr("الصفحة السابقة")}>
               <ChevronLeft className="size-4 rtl:rotate-180" />
             </Button>
-            <span className="px-2">صفحة {page} من {pages}</span>
-            <Button variant="outline" size="icon" className="size-10 p-1" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="الصفحة التالية">
+            <span className="px-2">{tr("صفحة")}{' '}{page}{' '}{tr("من")}{' '}{pages}</span>
+            <Button variant="outline" size="icon" className="size-10 p-1" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={tr("الصفحة التالية")}>
               <ChevronRight className="size-4 rtl:rotate-180" />
             </Button>
           </div>
@@ -163,7 +164,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => { onChange(e.target.value); setTyped(null); }, 300);
         }}
-        placeholder={placeholder ?? 'بحث…'} className="ps-9" aria-label={placeholder ?? 'بحث'}
+        placeholder={placeholder ?? tr('بحث…')} className="ps-9" aria-label={placeholder ?? tr('بحث')}
       />
     </div>
   );
@@ -197,7 +198,7 @@ export function LoadingView({ message }: { message?: string }) {
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
       {/* دوّار الهويّ: حلقة بلون العلامة تنساب بخط متدرج */}
       <div className="size-8 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden />
-      <p className="text-sm">{message ?? 'جارٍ التحميل…'}</p>
+      <p className="text-sm">{message ?? tr('جارٍ التحميل…')}</p>
     </div>
   );
 }
@@ -219,7 +220,7 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
       <AlertTriangle className="size-8 text-destructive" aria-hidden />
       <p className="text-sm text-destructive max-w-md">{message}</p>
       {onRetry ? (
-        <Button variant="outline" size="sm" onClick={onRetry}>إعادة المحاولة</Button>
+        <Button variant="outline" size="sm" onClick={onRetry}>{tr("إعادة المحاولة")}</Button>
       ) : null}
     </div>
   );
@@ -229,7 +230,7 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
 export function useConfirm() {
   const [state, setState] = useState<{
     open: boolean; title: string; message: string; destructive: boolean; confirmLabel: string;
-  }>({ open: false, title: '', message: '', destructive: true, confirmLabel: 'تأكيد' });
+  }>({ open: false, title: '', message: '', destructive: true, confirmLabel: tr('تأكيد') });
   // آخر وعد معلّق في مرجع: تأكيد ثانٍ قبل إغلاق الأول يُنهي الأول بـ«لا» بدل تركه معلقاً إلى الأبد
   const pending = useRef<((ok: boolean) => void) | null>(null);
 
@@ -240,7 +241,7 @@ export function useConfirm() {
     resolve?.(ok);
   };
 
-  const confirm = (title: string, message: string, destructive = true, confirmLabel = 'تأكيد') =>
+  const confirm = (title: string, message: string, destructive = true, confirmLabel = tr('تأكيد')) =>
     new Promise<boolean>((resolve) => {
       pending.current?.(false);
       pending.current = resolve;
@@ -249,16 +250,14 @@ export function useConfirm() {
 
   const element = (
     <Dialog open={state.open} onOpenChange={(open) => { if (!open) settle(false); }}>
-      <DialogContent className="max-w-sm" dir="rtl">
+      <DialogContent className="max-w-sm" dir={uiDir()}>
         <DialogHeader>
           <DialogTitle>{state.title}</DialogTitle>
           <DialogDescription>{state.message}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row justify-start gap-2">
           {/* الإلغاء أولاً وبه التركيز الافتراضي: Enter غير المقصود لا ينفذ الإجراء الحدمي */}
-          <Button variant="outline" autoFocus onClick={() => settle(false)}>
-            إلغاء
-          </Button>
+          <Button variant="outline" autoFocus onClick={() => settle(false)}>{tr("إلغاء")}</Button>
           <Button variant={state.destructive ? 'destructive' : 'default'} onClick={() => settle(true)}>
             {state.confirmLabel}
           </Button>
@@ -375,7 +374,7 @@ export function PasswordField({
       <button
         type="button"
         onClick={() => setShow((v) => !v)}
-        aria-label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-label={show ? tr('إخفاء كلمة المرور') : tr('إظهار كلمة المرور')}
         aria-pressed={show}
         className="absolute inset-y-0 end-1 my-auto size-10 p-2.5 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
       >

@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة رموز بوابة ولي الأمر: إصدار (يُعرض مرة واحدة) + تدوير + إلغاء
 import { useState } from 'react';
@@ -63,19 +64,19 @@ export function TokensScreen() {
   }, { successMessage: null });
 
   const rotate = useAction(async (r: TokenRow) => {
-    const ok = await confirm('تدوير الرمز', `سيتم إلغاء رمز الطالب «${r.studentName}» وجميع جلساته وإصدار رمز بديل بمدة المنظمة الافتراضية يُعرض مرة واحدة.`, true, 'تدوير');
+    const ok = await confirm(tr('تدوير الرمز'), tr("سيتم إلغاء رمز الطالب «{v0}» وجميع جلساته وإصدار رمز بديل بمدة المنظمة الافتراضية يُعرض مرة واحدة.", { v0: r.studentName }), true, tr('تدوير'));
     if (!ok) return CANCELLED;
     const d = await api<{ token: string; view: TokenRow }>('/api/tokens?action=rotate', { method: 'POST', body: { tokenId: r.id } });
     setIssued({ token: d.token, studentName: d.view.studentName, expiresAt: d.view.expiresAt });
     qc.invalidateQueries({ queryKey: ['tokens'] });
-  }, { successMessage: 'تم التدوير — انسخ الرمز الجديد الآن' });
+  }, { successMessage: tr('تم التدوير — انسخ الرمز الجديد الآن') });
 
   const revoke = useAction(async (r: TokenRow) => {
-    const ok = await confirm('إلغاء الرمز', `سيتم إلغاء رمز الطالب «${r.studentName}» وجلسته فوراً.`, true, 'إلغاء الرمز');
+    const ok = await confirm(tr('إلغاء الرمز'), tr("سيتم إلغاء رمز الطالب «{v0}» وجلسته فوراً.", { v0: r.studentName }), true, tr('إلغاء الرمز'));
     if (!ok) return CANCELLED;
     await api('/api/tokens', { method: 'DELETE', body: { tokenId: r.id } });
     qc.invalidateQueries({ queryKey: ['tokens'] });
-  }, { successMessage: 'تم إلغاء الرمز وجلساته' });
+  }, { successMessage: tr('تم إلغاء الرمز وجلساته') });
 
   const now = Date.now();
   const all = list.data ?? [];
@@ -83,27 +84,27 @@ export function TokensScreen() {
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const columns: Column<TokenRow>[] = [
-    { key: 'studentName', label: 'الطالب', render: (r) => <span className="font-medium">{r.studentName}</span> },
-    { key: 'label', label: 'الوصف', render: (r) => r.label ?? '—' },
-    { key: 'createdAt', label: 'أُنشئ', render: (r) => dateTimeAr(r.createdAt) },
-    { key: 'lastUsedAt', label: 'آخر استخدام', render: (r) => r.lastUsedAt ? dateTimeAr(r.lastUsedAt) : <span className="text-muted-foreground">لم يُستخدم</span> },
-    { key: 'expiresAt', label: 'الانتهاء', render: (r) => r.expiresAt ? dateTimeAr(r.expiresAt) : <span className="text-muted-foreground">—</span> },
-    { key: 'activeSessions', label: 'جلسات نشطة', className: 'tabular-nums' },
+    { key: 'studentName', label: tr('الطالب'), render: (r) => <span className="font-medium">{r.studentName}</span> },
+    { key: 'label', label: tr('الوصف'), render: (r) => r.label ?? '—' },
+    { key: 'createdAt', label: tr('أُنشئ'), render: (r) => dateTimeAr(r.createdAt) },
+    { key: 'lastUsedAt', label: tr('آخر استخدام'), render: (r) => r.lastUsedAt ? dateTimeAr(r.lastUsedAt) : <span className="text-muted-foreground">{tr("لم يُستخدم")}</span> },
+    { key: 'expiresAt', label: tr('الانتهاء'), render: (r) => r.expiresAt ? dateTimeAr(r.expiresAt) : <span className="text-muted-foreground">—</span> },
+    { key: 'activeSessions', label: tr('جلسات نشطة'), className: 'tabular-nums' },
     {
-      key: 'status', label: 'الحالة',
+      key: 'status', label: tr('الحالة'),
       render: (r) => r.revokedAt
-        ? <StatusBadge variant="danger">ملغى</StatusBadge>
+        ? <StatusBadge variant="danger">{tr("ملغى")}</StatusBadge>
         : r.expiresAt && new Date(r.expiresAt).getTime() < now
-          ? <StatusBadge variant="muted">منتهٍ</StatusBadge>
-          : <StatusBadge variant="success">ساري</StatusBadge>,
+          ? <StatusBadge variant="muted">{tr("منتهٍ")}</StatusBadge>
+          : <StatusBadge variant="success">{tr("ساري")}</StatusBadge>,
     },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => r.revokedAt ? null : (
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => rotate.run(r)} disabled={rotate.pending} aria-label={`تدوير رمز ${r.studentName}`}><RefreshCw className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => rotate.run(r)} disabled={rotate.pending} aria-label={tr("تدوير رمز {v0}", { v0: r.studentName })}><RefreshCw className="size-4" /></Button>
           {!(r.expiresAt && new Date(r.expiresAt).getTime() < now) ? (
-            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => revoke.run(r)} disabled={revoke.pending} aria-label={`إلغاء رمز ${r.studentName}`}><Ban className="size-4" /></Button>
+            <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => revoke.run(r)} disabled={revoke.pending} aria-label={tr("إلغاء رمز {v0}", { v0: r.studentName })}><Ban className="size-4" /></Button>
           ) : null}
         </div>
       ),
@@ -113,7 +114,7 @@ export function TokensScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="رموز بوابة ولي الأمر" subtitle="تُخزَّن تجزئة الرمز فقط — الرمز الخام يُعرض مرة واحدة عند الإصدار أو التدوير" />
+      <PageHeader title={tr("رموز بوابة ولي الأمر")} subtitle={tr("تُخزَّن تجزئة الرمز فقط — الرمز الخام يُعرض مرة واحدة عند الإصدار أو التدوير")} />
       <DataTable
         columns={columns}
         rows={rows}
@@ -122,29 +123,28 @@ export function TokensScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage={q ? 'لا رموز مطابقة للبحث' : 'لا رموز سارية — اصدر رمزاً لولي أمر من الشريط أعلاه'}
+        emptyMessage={q ? tr('لا رموز مطابقة للبحث') : tr('لا رموز سارية — اصدر رمزاً لولي أمر من الشريط أعلاه')}
         toolbar={
           <div className="flex flex-wrap items-end gap-2 w-full">
             <div className="min-w-56 flex-1">
-              <StudentPicker id="token-student" label="الطالب" value={studentId} onChange={setStudentId} />
+              <StudentPicker id="token-student" label={tr("الطالب")} value={studentId} onChange={setStudentId} />
             </div>
             <div className="w-44">
-              <Label htmlFor="token-label">وصف (اختياري)</Label>
-              <Input id="token-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} placeholder="ولي الأمر" />
+              <Label htmlFor="token-label">{tr("وصف (اختياري)")}</Label>
+              <Input id="token-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} placeholder={tr("ولي الأمر")} />
             </div>
             <div className="w-44">
-              <Label htmlFor="token-expiry">مدة الصلاحية</Label>
+              <Label htmlFor="token-expiry">{tr("مدة الصلاحية")}</Label>
               <select id="token-expiry" value={expiresInDays ?? ''}
                 onChange={(e) => setExpiresInDays(e.target.value ? Number(e.target.value) : null)}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">المدة الافتراضية{defaults.data ? ` (${defaults.data.defaultExpiryDays} يوماً)` : ''}</option>
-                {EXPIRY_OPTIONS.map((o) => <option key={o.days} value={o.days}>{o.label}</option>)}
+                <option value="">{tr("المدة الافتراضية")}{defaults.data ? tr(" ({v0} يوماً)", { v0: defaults.data.defaultExpiryDays }) : ''}</option>
+                {EXPIRY_OPTIONS.map((o) => <option key={o.days} value={o.days}>{tr(o.label)}</option>)}
               </select>
             </div>
             <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => create.run()} disabled={!studentId || create.pending}>
-              <KeyRound className="size-4" aria-hidden /> إصدار رمز
-            </Button>
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالطالب أو الوصف" />
+              <KeyRound className="size-4" aria-hidden />{' '}{tr("إصدار رمز")}</Button>
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث بالطالب أو الوصف")} />
           </div>
         }
       />
@@ -162,12 +162,10 @@ function IssuedDialog({ issued, onClose }: { issued: { token: string; studentNam
   if (!issued) return null;
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>رمز الطالب: {issued.studentName}</DialogTitle>
-          <DialogDescription>
-            انسخ الرمز الآن وسلّمه لولي الأمر — هذه آخر مرة يُعرض فيها؛ لا يمكن استرجاعه من النظام مرة أخرى.
-            {issued.expiresAt ? ` ينتهي في ${dateTimeAr(issued.expiresAt)}.` : ''}
+          <DialogTitle>{tr("رمز الطالب:")}{' '}{issued.studentName}</DialogTitle>
+          <DialogDescription>{tr("انسخ الرمز الآن وسلّمه لولي الأمر — هذه آخر مرة يُعرض فيها؛ لا يمكن استرجاعه من النظام مرة أخرى.")}{issued.expiresAt ? tr(" ينتهي في {v0}.", { v0: dateTimeAr(issued.expiresAt) }) : ''}
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-md border bg-muted/40 p-3 font-mono text-center text-lg tracking-widest break-all select-all" dir="ltr">
@@ -177,12 +175,12 @@ function IssuedDialog({ issued, onClose }: { issued: { token: string; studentNam
           <Button className="bg-brand hover:bg-brand-strong" onClick={async () => {
             setCopied((await copyText(issued.token)) ? 'yes' : 'no');
           }}>
-            {copied === 'yes' ? 'تم النسخ ✓' : 'نسخ الرمز'}
+            {copied === 'yes' ? tr('تم النسخ ✓') : tr('نسخ الرمز')}
           </Button>
-          <Button variant="outline" onClick={onClose}>إغلاق</Button>
+          <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
         </DialogFooter>
         {copied === 'no' ? (
-          <p className="text-xs text-muted-foreground">تعذر النسخ التلقائي في هذا المتصفح — حدّد الرمز يدوياً وانسخه.</p>
+          <p className="text-xs text-muted-foreground">{tr("تعذر النسخ التلقائي في هذا المتصفح — حدّد الرمز يدوياً وانسخه.")}</p>
         ) : null}
       </DialogContent>
     </Dialog>

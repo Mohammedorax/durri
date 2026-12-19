@@ -8,7 +8,7 @@ import {
   CommandList, CommandSeparator,
 } from '@/components/ui/command';
 import { api } from '@/lib/api-client';
-import { useLang } from '@/lib/i18n';
+import { useLang, tr } from '@/lib/i18n';
 import { NAV, readRecentNav, scopeShort, type NavItem } from '@/lib/nav';
 import { applyResolvedMode, readStoredMode, THEME_STORAGE_KEY } from '@/lib/theme';
 import type { Assignment } from '@/lib/store';
@@ -128,7 +128,7 @@ export function CommandPalette({ open, setOpen, items, currentKey, assignments, 
             <CommandSeparator />
             <CommandGroup heading={t('palette.scopes')}>
               {assignments.map((a) => (
-                <CommandItem key={a.id} value={`نطاق ${scopeShort(a)} ${a.id}`} onSelect={() => { setOpen(false); onSwitchScope(a.id); }}>
+                <CommandItem key={a.id} value={tr("نطاق {v0} {v1}", { v0: scopeShort(a), v1: a.id })} onSelect={() => { setOpen(false); onSwitchScope(a.id); }}>
                   <Compass className="size-4 text-muted-foreground" aria-hidden />
                   {scopeShort(a)}
                 </CommandItem>
@@ -139,15 +139,15 @@ export function CommandPalette({ open, setOpen, items, currentKey, assignments, 
 
         <CommandSeparator />
         <CommandGroup heading={t('palette.actions')}>
-          <CommandItem value={`تبديل المظهر إلى ${dark ? 'الفاتح' : 'الداكن'}`} onSelect={toggleMode}>
+          <CommandItem value={tr("تبديل المظهر إلى {v0}", { v0: dark ? tr('الفاتح') : tr('الداكن') })} onSelect={toggleMode}>
             {dark ? <Sun className="size-4 text-warn-strong" aria-hidden /> : <Moon className="size-4 text-brand" aria-hidden />}
             {dark ? t('palette.toLight') : t('palette.toDark')}
           </CommandItem>
-          <CommandItem value="بوابة ولي الأمر" onSelect={() => go('#/portal')}>
+          <CommandItem value={tr("بوابة ولي الأمر")} onSelect={() => go('#/portal')}>
             <UserSquare2 className="size-4 text-muted-foreground" aria-hidden />
             {t('palette.portal')}
           </CommandItem>
-          <CommandItem value="تسجيل الخروج" onSelect={() => { setOpen(false); onLogout(); }} className="text-destructive">
+          <CommandItem value={tr("تسجيل الخروج")} onSelect={() => { setOpen(false); onLogout(); }} className="text-destructive">
             <DoorOpen className="size-4" aria-hidden />
             {t('palette.logout')}
           </CommandItem>

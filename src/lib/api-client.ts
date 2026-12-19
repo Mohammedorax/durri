@@ -1,4 +1,7 @@
 // عميل API موحد: ترويسة التطبيق، رسائل خطأ عربية، مهلة زمنية، معالجة انتهاء الجلسة
+import { tr } from './i18n';
+import { getLang } from './lang-state';
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
     super(message);
@@ -34,7 +37,7 @@ function noteSession(path: string, status: number) {
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
-export function errorMessage(e: unknown, fallback = 'تعذر إتمام العملية'): string {
+export function errorMessage(e: unknown, fallback = tr('تعذر إتمام العملية')): string {
   if (e instanceof ApiError || e instanceof Error) return e.message || fallback;
   return fallback;
 }
@@ -53,7 +56,7 @@ async function request(path: string, opts: ApiOptions, accept: string): Promise<
   try {
     return await fetch(path, {
       method: opts.method ?? 'GET',
-      headers: { 'content-type': 'application/json', accept, 'x-requested-with': 'XMLHttpRequest' },
+      headers: { 'content-type': 'application/json', accept, 'x-requested-with': 'XMLHttpRequest', 'x-ui-lang': getLang() },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       cache: 'no-store',
       signal: controller.signal,
@@ -61,8 +64,8 @@ async function request(path: string, opts: ApiOptions, accept: string): Promise<
   } catch (e) {
     // إلغاء المستدعي مقصود (مغادرة الشاشة): يُترك كما هو حتى لا يتحول إلى خطأ ظاهر
     if (opts.signal?.aborted) throw e;
-    if (timedOut) throw new ApiError(0, 'TIMEOUT', 'استغرق الطلب وقتاً أطول من المعتاد — تحقق من الاتصال ثم أعد المحاولة');
-    throw new ApiError(0, 'NETWORK', 'تعذر الوصول إلى الخادم — تحقق من الاتصال بالشبكة');
+    if (timedOut) throw new ApiError(0, 'TIMEOUT', tr('استغرق الطلب وقتاً أطول من المعتاد — تحقق من الاتصال ثم أعد المحاولة'));
+    throw new ApiError(0, 'NETWORK', tr('تعذر الوصول إلى الخادم — تحقق من الاتصال بالشبكة'));
   } finally {
     if (timer) clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onAbort);
@@ -71,7 +74,7 @@ async function request(path: string, opts: ApiOptions, accept: string): Promise<
 
 function toApiError(res: Response, data: unknown): ApiError {
   const err = (data as { error?: { code?: string; message?: string } } | null)?.error;
-  return new ApiError(res.status, err?.code ?? 'ERROR', err?.message ?? `تعذر إتمام الطلب (${res.status})`);
+  return new ApiError(res.status, err?.code ?? 'ERROR', err?.message ?? tr('تعذر إتمام الطلب ({v0})', { v0: res.status }));
 }
 
 export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Promise<T> {
@@ -89,7 +92,7 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
 export async function apiText(path: string, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<{ text: string; fileName: string | null }> {
   const res = await request(path, { timeoutMs: opts.timeoutMs ?? LONG_TIMEOUT_MS, signal: opts.signal }, 'text/csv');
   if (!res.ok) {
-    let msg = `تعذر إتمام الطلب (${res.status})`;
+    let msg = tr('تعذر إتمام الطلب ({v0})', { v0: res.status });
     try {
       const data = await res.json();
       msg = data?.error?.message ?? msg;

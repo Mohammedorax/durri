@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة إدارة المستخدمين: بحث/تصفية/ترتيب/ترقيم + تعيين الأدوار والنطاقات + إيقاف/أرشفة/استرجاع
 import { useState } from 'react';
@@ -62,25 +63,25 @@ export function UsersScreen() {
   const toggleStatus = useAction(async (r: UserRow) => {
     await api(`/api/users/${r.id}/status`, { method: 'POST', body: { isActive: !r.isActive } });
     invalidate();
-  }, { successMessage: 'تم تحديث حالة الحساب' });
+  }, { successMessage: tr('تم تحديث حالة الحساب') });
 
   const archive = useAction(async (r: UserRow) => {
-    const ok = await confirm('أرشفة المستخدم', `سيتم أرشفة «${r.name}» وإلغاء كل جلساته النشطة. السجل يبقى في قاعدة البيانات.`);
+    const ok = await confirm(tr('أرشفة المستخدم'), tr("سيتم أرشفة «{v0}» وإلغاء كل جلساته النشطة. السجل يبقى في قاعدة البيانات.", { v0: r.name }));
     if (!ok) return CANCELLED;
     await api(`/api/users/${r.id}/archive`, { method: 'POST' });
     invalidate();
-  }, { successMessage: 'تمت الأرشفة' });
+  }, { successMessage: tr('تمت الأرشفة') });
 
   const restore = useAction(async (r: UserRow) => {
-    const ok = await confirm('استرجاع مستخدم مؤرشف', `سيُسترجع «${r.name}» إلى حالة نشطة ويمكنه الدخول من جديد، وتُنشأ جلساته عند التسجيل.`, false, 'استرجاع');
+    const ok = await confirm(tr('استرجاع مستخدم مؤرشف'), tr("سيُسترجع «{v0}» إلى حالة نشطة ويمكنه الدخول من جديد، وتُنشأ جلساته عند التسجيل.", { v0: r.name }), false, tr('استرجاع'));
     if (!ok) return CANCELLED;
     await api(`/api/users/${r.id}/restore`, { method: 'POST' });
     invalidate();
-  }, { successMessage: 'تم استرجاع المستخدم' });
+  }, { successMessage: tr('تم استرجاع المستخدم') });
 
   const resetPassword = useAction(async (r: UserRow) => {
-    const ok = await confirm('إعادة تعيين كلمة المرور',
-      `سيتم توليد كلمة مرور مؤقتة جديدة لـ«${r.name}» (${r.username}) وإبطال كل جلساته النشطة.`, true, 'إعادة التعيين');
+    const ok = await confirm(tr('إعادة تعيين كلمة المرور'),
+      tr("سيتم توليد كلمة مرور مؤقتة جديدة لـ«{v0}» ({v1}) وإبطال كل جلساته النشطة.", { v0: r.name, v1: r.username }), true, tr('إعادة التعيين'));
     if (!ok) return CANCELLED;
     const res = await api<PasswordResetResult>(`/api/users/${r.id}/password`, { method: 'POST', body: {} });
     setPwResult({ name: r.name, password: res.password });
@@ -88,48 +89,48 @@ export function UsersScreen() {
   }, { successMessage: null });
 
   const columns: Column<UserRow>[] = [
-    { key: 'name', label: 'الاسم', sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'username', label: 'المستخدم', sortable: true, className: 'font-mono', render: (r) => <span dir="ltr">{r.username}</span> },
+    { key: 'name', label: tr('الاسم'), sortable: true, render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'username', label: tr('المستخدم'), sortable: true, className: 'font-mono', render: (r) => <span dir="ltr">{r.username}</span> },
     {
-      key: 'assignments', label: 'الدور والنطاق',
+      key: 'assignments', label: tr('الدور والنطاق'),
       render: (r) => (
         <div className="space-y-1">
-          {r.assignments.length === 0 ? <StatusBadge variant="danger">بلا دور</StatusBadge> : r.assignments.map((a) => (
+          {r.assignments.length === 0 ? <StatusBadge variant="danger">{tr("بلا دور")}</StatusBadge> : r.assignments.map((a) => (
             <div key={a.id} className="text-xs">
               <span className="font-medium">{ROLE_LABELS[a.role]}</span>
-              {a.mosqueName ? ` · ${a.mosqueName}` : a.complexName ? ` · ${a.complexName}` : a.role === 'ADMIN' ? ' · عام' : ''}
+              {a.mosqueName ? ` · ${a.mosqueName}` : a.complexName ? ` · ${a.complexName}` : a.role === 'ADMIN' ? tr(' · عام') : ''}
             </div>
           ))}
         </div>
       ),
     },
     {
-      key: 'isActive', label: 'الحالة',
+      key: 'isActive', label: tr('الحالة'),
       render: (r) => r.archivedAt
-        ? <StatusBadge variant="muted">مؤرشف</StatusBadge>
-        : r.isActive ? <StatusBadge variant="success">نشط</StatusBadge> : <StatusBadge variant="warn">موقوف</StatusBadge>,
+        ? <StatusBadge variant="muted">{tr("مؤرشف")}</StatusBadge>
+        : r.isActive ? <StatusBadge variant="success">{tr("نشط")}</StatusBadge> : <StatusBadge variant="warn">{tr("موقوف")}</StatusBadge>,
     },
-    { key: 'lastActiveAt', label: 'آخر نشاط', sortable: true, render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
+    { key: 'lastActiveAt', label: tr('آخر نشاط'), sortable: true, render: (r) => <span className="text-xs">{dateTimeAr(r.lastActiveAt)}</span> },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !isAdmin ? null : (
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={`تعديل ${r.name}`}><Pencil className="size-4" /></Button>
-          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setManagingId(r.id)} aria-label={`الأدوار والنطاقات لـ${r.name}`}><Ban className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)} aria-label={tr("تعديل {v0}", { v0: r.name })}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setManagingId(r.id)} aria-label={tr("الأدوار والنطاقات لـ{v0}", { v0: r.name })}><Ban className="size-4" /></Button>
           {r.archivedAt ? (
             <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => restore.run(r)} disabled={restore.pending}
-              aria-label={`استرجاع ${r.name}`}><ArchiveRestore className="size-4" /></Button>
+              aria-label={tr("استرجاع {v0}", { v0: r.name })}><ArchiveRestore className="size-4" /></Button>
           ) : (
             <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => toggleStatus.run(r)} disabled={toggleStatus.pending}
-              aria-label={r.isActive ? `إيقاف ${r.name}` : `تفعيل ${r.name}`}>
+              aria-label={r.isActive ? tr("إيقاف {v0}", { v0: r.name }) : tr("تفعيل {v0}", { v0: r.name })}>
               {r.isActive ? <UserX className="size-4" /> : <UserCheck className="size-4" />}
             </Button>
           )}
           <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => resetPassword.run(r)} disabled={resetPassword.pending}
-            aria-label={`إعادة تعيين كلمة مرور ${r.name}`}><KeyRound className="size-4" /></Button>
+            aria-label={tr("إعادة تعيين كلمة مرور {v0}", { v0: r.name })}><KeyRound className="size-4" /></Button>
           {!r.archivedAt ? (
             <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => archive.run(r)} disabled={archive.pending}
-              aria-label={`أرشفة ${r.name}`}><Archive className="size-4" /></Button>
+              aria-label={tr("أرشفة {v0}", { v0: r.name })}><Archive className="size-4" /></Button>
           ) : null}
         </div>
       ),
@@ -139,7 +140,7 @@ export function UsersScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="المستخدمون والصلاحيات" subtitle="إدارة الحسابات وتعيين الأدوار والنطاقات" />
+      <PageHeader title={tr("المستخدمون والصلاحيات")} subtitle={tr("إدارة الحسابات وتعيين الأدوار والنطاقات")} />
       <DataTable
         columns={columns}
         rows={list.data?.items ?? []}
@@ -149,31 +150,28 @@ export function UsersScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا يوجد مستخدمون مطابقون"
+        emptyMessage={tr("لا يوجد مستخدمون مطابقون")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث بالاسم أو المستخدم" />
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث بالاسم أو المستخدم")} />
             <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالدور">
-              <option value="">كل الأدوار</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالدور")}>
+              <option value="">{tr("كل الأدوار")}</option>
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </select>
             <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label="تصفية بالحالة">
-              <option value="">كل الحالات</option>
-              <option value="active">نشط</option>
-              <option value="inactive">موقوف</option>
-              <option value="archived">مؤرشف</option>
+              className="rounded-md border border-input bg-background px-2 py-2 text-sm" aria-label={tr("تصفية بالحالة")}>
+              <option value="">{tr("كل الحالات")}</option>
+              <option value="active">{tr("نشط")}</option>
+              <option value="inactive">{tr("موقوف")}</option>
+              <option value="archived">{tr("مؤرشف")}</option>
             </select>
             <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }}
-                className="size-4" aria-label="عرض المؤرشفين" />
-              عرض المؤرشفين
-            </label>
+                className="size-4" aria-label={tr("عرض المؤرشفين")} />{tr("عرض المؤرشفين")}</label>
             {isAdmin ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-                <Plus className="size-4" aria-hidden /> مستخدم جديد
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("مستخدم جديد")}</Button>
             ) : null}
           </div>
         }
@@ -191,22 +189,21 @@ function PasswordResultDialog({ result, onClose }: { result: { name: string; pas
   const copy = async () => {
     if (!result) return;
     const ok = await copyText(result.password);
-    if (ok) toast.success('تم النسخ إلى الحافظة');
-    else toast.error('تعذر النسخ تلقائياً — انسخ النص يدوياً');
+    if (ok) toast.success(tr('تم النسخ إلى الحافظة'));
+    else toast.error(tr('تعذر النسخ تلقائياً — انسخ النص يدوياً'));
   };
   return (
     <Dialog open={!!result} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-sm max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>كلمة المرور المؤقتة — {result?.name}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-sm max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("كلمة المرور المؤقتة —")}{' '}{result?.name}</DialogTitle></DialogHeader>
         {result ? (
           <div className="space-y-3">
             <p className="rounded-md border bg-muted/40 px-3 py-3 text-center font-mono text-lg tracking-wide" dir="ltr">{result.password}</p>
-            <p className="text-xs font-medium text-warn-ink">ستُعرض مرة واحدة — انسخها الآن وشاركها مع المستخدم بأمان، ولا يمكن استرجاعها من النظام لاحقاً.</p>
+            <p className="text-xs font-medium text-warn-ink">{tr("ستُعرض مرة واحدة — انسخها الآن وشاركها مع المستخدم بأمان، ولا يمكن استرجاعها من النظام لاحقاً.")}</p>
             <DialogFooter className="flex-row justify-start gap-2">
               <Button type="button" className="bg-brand hover:bg-brand-strong" onClick={copy}>
-                <Copy className="size-4" aria-hidden /> نسخ الكلمة
-              </Button>
-              <Button type="button" variant="outline" onClick={onClose}>إغلاق</Button>
+                <Copy className="size-4" aria-hidden />{' '}{tr("نسخ الكلمة")}</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
             </DialogFooter>
           </div>
         ) : null}
@@ -232,61 +229,61 @@ function CreateUserDialog({ open, onClose, onCreated }: { open: boolean; onClose
         mosqueId: isMosqueRole ? form.mosqueId : null,
       },
     }),
-    onSuccess: () => { toast.success('تم إنشاء المستخدم'); onCreated(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم إنشاء المستخدم')); onCreated(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>مستخدم جديد</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("مستخدم جديد")}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="u-name">الاسم</Label>
+              <Label htmlFor="u-name">{tr("الاسم")}</Label>
               <Input id="u-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="u-username">اسم المستخدم (إنجليزي)</Label>
+              <Label htmlFor="u-username">{tr("اسم المستخدم (إنجليزي)")}</Label>
               <Input id="u-username" dir="ltr" className="text-left" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="u-password">كلمة المرور (8 أحرف على الأقل)</Label>
+            <Label htmlFor="u-password">{tr("كلمة المرور (8 أحرف على الأقل)")}</Label>
             <PasswordField id="u-password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} required minLength={8} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="u-phone">الهاتف (اختياري)</Label>
+              <Label htmlFor="u-phone">{tr("الهاتف (اختياري)")}</Label>
               <Input id="u-phone" dir="ltr" className="text-left" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="u-email">البريد (اختياري)</Label>
+              <Label htmlFor="u-email">{tr("البريد (اختياري)")}</Label>
               <Input id="u-email" type="email" dir="ltr" className="text-left" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
           </div>
-          <SelectField id="u-role" label="الدور" value={form.role}
+          <SelectField id="u-role" label={tr("الدور")} value={form.role}
             onChange={(v) => setForm({ ...form, role: v, complexId: '', mosqueId: '' })}>
             {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </SelectField>
           {isComplexRole ? (
-            <SelectField id="u-complex" label="المجمع (إلزامي لهذا الدور)" value={form.complexId}
+            <SelectField id="u-complex" label={tr("المجمع (إلزامي لهذا الدور)")} value={form.complexId}
               onChange={(v) => setForm({ ...form, complexId: v })} required>
-              <option value="">اختر المجمع</option>
+              <option value="">{tr("اختر المجمع")}</option>
               {dropdowns?.complexes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </SelectField>
           ) : null}
           {isMosqueRole ? (
-            <SelectField id="u-mosque" label="المسجد (إلزامي لهذا الدور)" value={form.mosqueId}
+            <SelectField id="u-mosque" label={tr("المسجد (إلزامي لهذا الدور)")} value={form.mosqueId}
               onChange={(v) => setForm({ ...form, mosqueId: v })} required>
-              <option value="">اختر المسجد</option>
+              <option value="">{tr("اختر المسجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
             </SelectField>
           ) : null}
-          <p className="text-xs text-muted-foreground">حسابات الطلاب تُنشأ من شاشة الطلاب لضمان الربط الصحيح.</p>
+          <p className="text-xs text-muted-foreground">{tr("حسابات الطلاب تُنشأ من شاشة الطلاب لضمان الربط الصحيح.")}</p>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={create.isPending}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={create.isPending}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -302,29 +299,29 @@ function EditUserDialog({ user, onClose, onSaved }: { user: UserRow | null; onCl
   if (user && key !== user.id) { setName(user.name); setPhone(user.phone ?? ''); setEmail(user.email ?? ''); setKey(user.id); }
   const save = useMutation({
     mutationFn: () => api(`/api/users/${user!.id}`, { method: 'PATCH', body: { name, phone: phone || null, email: email || null } }),
-    onSuccess: () => { toast.success('تم الحفظ'); onSaved(); onClose(); },
+    onSuccess: () => { toast.success(tr('تم الحفظ')); onSaved(); onClose(); },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
     <Dialog open={!!user} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-sm max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>تعديل بيانات: {user?.username}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-sm max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("تعديل بيانات:")}{' '}{user?.username}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <div className="space-y-1.5">
-            <Label htmlFor="eu-name">الاسم</Label>
+            <Label htmlFor="eu-name">{tr("الاسم")}</Label>
             <Input id="eu-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="eu-phone">الهاتف</Label>
+            <Label htmlFor="eu-phone">{tr("الهاتف")}</Label>
             <Input id="eu-phone" dir="ltr" className="text-left" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="eu-email">البريد</Label>
+            <Label htmlFor="eu-email">{tr("البريد")}</Label>
             <Input id="eu-email" type="email" dir="ltr" className="text-left" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.isPending}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -352,51 +349,51 @@ function AssignmentsDialog({ user, onClose }: { user: UserRow; onClose: () => vo
     });
     setComplexId(''); setMosqueId('');
     invalidate();
-  }, { successMessage: 'تم إضافة التعيين' });
+  }, { successMessage: tr('تم إضافة التعيين') });
 
   const remove = useAction(async (a: Assignment) => {
-    const ok = await confirm('إلغاء تعيين', `سيتم إلغاء دور «${ROLE_LABELS[a.role]}»${a.mosqueName ? ` على ${a.mosqueName}` : ''} وستُلغى الجلسات المعتمدة عليه.`);
+    const ok = await confirm(tr('إلغاء تعيين'), tr("سيتم إلغاء دور «{v0}»{v1} وستُلغى الجلسات المعتمدة عليه.", { v0: ROLE_LABELS[a.role], v1: a.mosqueName ? tr(" على {v0}", { v0: a.mosqueName }) : '' }));
     if (!ok) return CANCELLED;
     await api(`/api/assignments/${a.id}`, { method: 'DELETE' });
     invalidate();
-  }, { successMessage: 'تم الإلغاء' });
+  }, { successMessage: tr('تم الإلغاء') });
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>الأدوار والنطاقات — {user.name}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("الأدوار والنطاقات —")}{' '}{user.name}</DialogTitle></DialogHeader>
         {element}
         <ul className="space-y-2">
-          {user.assignments.length === 0 ? <li className="text-sm text-muted-foreground">لا توجد تعيينات نشطة.</li> : user.assignments.map((a) => (
+          {user.assignments.length === 0 ? <li className="text-sm text-muted-foreground">{tr("لا توجد تعيينات نشطة.")}</li> : user.assignments.map((a) => (
             <li key={a.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
               <span>
                 <span className="font-medium">{ROLE_LABELS[a.role]}</span>
-                {a.mosqueName ? ` · مسجد: ${a.mosqueName}` : a.complexName ? ` · مجمع: ${a.complexName}` : ' · نطاق عام'}
+                {a.mosqueName ? tr(" · مسجد: {v0}", { v0: a.mosqueName }) : a.complexName ? tr(" · مجمع: {v0}", { v0: a.complexName }) : tr(' · نطاق عام')}
               </span>
-              <Button variant="ghost" size="sm" onClick={() => remove.run(a)} disabled={remove.pending}>إلغاء التعيين</Button>
+              <Button variant="ghost" size="sm" onClick={() => remove.run(a)} disabled={remove.pending}>{tr("إلغاء التعيين")}</Button>
             </li>
           ))}
         </ul>
         <form className="space-y-3 border-t pt-3" onSubmit={(e) => { e.preventDefault(); add.run(); }}>
-          <SelectField id="a-role" label="إضافة دور" value={role}
+          <SelectField id="a-role" label={tr("إضافة دور")} value={role}
             onChange={(v) => { setRole(v); setComplexId(''); setMosqueId(''); }}>
             {ASSIGNMENT_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </SelectField>
           {isComplexRole ? (
-            <SelectField id="a-complex" label="المجمع" value={complexId} onChange={setComplexId} required>
-              <option value="">اختر المجمع</option>
+            <SelectField id="a-complex" label={tr("المجمع")} value={complexId} onChange={setComplexId} required>
+              <option value="">{tr("اختر المجمع")}</option>
               {dropdowns?.complexes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </SelectField>
           ) : null}
           {isMosqueRole ? (
-            <SelectField id="a-mosque" label="المسجد" value={mosqueId} onChange={setMosqueId} required>
-              <option value="">اختر المسجد</option>
+            <SelectField id="a-mosque" label={tr("المسجد")} value={mosqueId} onChange={setMosqueId} required>
+              <option value="">{tr("اختر المسجد")}</option>
               {dropdowns?.mosques.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.complex.name}</option>)}
             </SelectField>
           ) : null}
-          {role === 'ADMIN' ? <p className="text-xs text-muted-foreground">دور مدير النظام بنطاق عام ولا يُقيّد بمجمع أو مسجد.</p> : null}
+          {role === 'ADMIN' ? <p className="text-xs text-muted-foreground">{tr("دور مدير النظام بنطاق عام ولا يُقيّد بمجمع أو مسجد.")}</p> : null}
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={add.pending}>إضافة التعيين</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={add.pending}>{tr("إضافة التعيين")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

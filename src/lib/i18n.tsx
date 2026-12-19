@@ -4,8 +4,24 @@
 // النطاق الحالي: الهيكل (التنقل/الترويسة/الدخول/لوحة الأوامر/الإشعارات) ولوحتا المؤشرات والمتابعة —
 // بيانات الأعمال (أسماء الطلاب والحلقات وغيرها) تبقى كما أدخلها المستخدم بأي لغة
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { getLang, setActiveLang, type Lang } from './lang-state';
+import { EN_MESSAGES } from './en-messages';
 
-export type Lang = 'ar' | 'en';
+export type { Lang };
+
+/** نص عربي ثابت مع متغيرات {v0}: في العربية يمر كما هو، وفي الإنجليزية يُترجم من قاموس EN_MESSAGES */
+export function tr(ar: string, vars?: Record<string, string | number>): string {
+  let s = getLang() === 'en' ? (EN_MESSAGES[ar] ?? ar) : ar;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  }
+  return s;
+}
+
+/** اتجاه الواجهة الحالي للعناصر التي تحتاج dir صريحاً (النوافذ المنبثقة والبوابات) */
+export function uiDir(): 'rtl' | 'ltr' {
+  return getLang() === 'en' ? 'ltr' : 'rtl';
+}
 
 export const DICT: Record<string, { ar: string; en: string }> = {
   // التنقل
@@ -190,6 +206,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
   // القرار الحي يبقى في الحالة؛ القراءة الخارجية تخدم أول تركيب فقط (استرجاع الجلسة السابقة)
   const [override, setLangState] = useState<Lang | null>(null);
   const lang = override ?? stored;
+  // مزامنة اللغة الحية قبل رندر الأبناء: دوال format.ts (التسميات والتواريخ) تقرأها أثناء الرندر
+  setActiveLang(lang);
 
   // القرار يُحفظ عند اختيار المستخدم فقط: تدوين اللغة عند أول تحميل كان يحوّل الافتراضية إلى «قرار»
   // فيتجاوز لغة المنظمة المضبوطة في الإعدادات
@@ -202,6 +220,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = lang === 'en'
+      ? 'Durri — Quran Memorization Center Management Platform'
+      : 'دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم';
+    // إشعار المكونات خارج شجرة السياق (مثل Toaster في التخطيط الجذري) بتبدّل الاتجاه
+    window.dispatchEvent(new Event('tahfiz-lang'));
   }, [lang]);
 
   const t = useCallback((key: string, vars?: Record<string, string | number>) => {

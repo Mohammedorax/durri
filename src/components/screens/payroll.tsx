@@ -1,4 +1,5 @@
 'use client';
+import { tr, uiDir } from '@/lib/i18n';
 
 // شاشة الرواتب: ملخص شهري لرواتب المعلمين مع اعتماد الصرف
 import { useState } from 'react';
@@ -51,38 +52,38 @@ export function PayrollScreen() {
   });
 
   const revert = useAction(async (r: PayrollRow) => {
-    const ok = await confirm('إرجاع سطر الراتب', `سيعود راتب «${r.teacherName}» لشهر ${monthLabelAr(r.year, r.month)} إلى حالة «مستحق» ويمكن تعديله.`);
+    const ok = await confirm(tr('إرجاع سطر الراتب'), tr("سيعود راتب «{v0}» لشهر {v1} إلى حالة «مستحق» ويمكن تعديله.", { v0: r.teacherName, v1: monthLabelAr(r.year, r.month) }));
     if (!ok) return CANCELLED;
     await api(`/api/payroll/${r.id}`, { method: 'PATCH', body: { status: 'PENDING' } });
     invalidate();
-  }, { successMessage: 'أُرجع السطر إلى «مستحق»' });
+  }, { successMessage: tr('أُرجع السطر إلى «مستحق»') });
 
   const columns: Column<PayrollRow>[] = [
-    { key: 'teacher', label: 'المعلم', render: (r) => <span className="font-medium">{r.teacherName}{r.employeeNo ? <span className="font-mono text-xs text-muted-foreground" dir="ltr"> · {r.employeeNo}</span> : null}</span> },
-    { key: 'baseAmount', label: 'الأساسي', render: (r) => moneyAr(r.baseAmount) },
-    { key: 'bonus', label: 'المكافأة', render: (r) => r.bonus ? <span className="text-brand">{moneyAr(r.bonus)}</span> : '—' },
-    { key: 'deduction', label: 'الخصم', render: (r) => r.deduction ? <span className="text-destructive">{moneyAr(r.deduction)}</span> : '—' },
-    { key: 'net', label: 'الصافي', render: (r) => <b>{moneyAr(r.net)}</b> },
+    { key: 'teacher', label: tr('المعلم'), render: (r) => <span className="font-medium">{r.teacherName}{r.employeeNo ? <span className="font-mono text-xs text-muted-foreground" dir="ltr"> · {r.employeeNo}</span> : null}</span> },
+    { key: 'baseAmount', label: tr('الأساسي'), render: (r) => moneyAr(r.baseAmount) },
+    { key: 'bonus', label: tr('المكافأة'), render: (r) => r.bonus ? <span className="text-brand">{moneyAr(r.bonus)}</span> : '—' },
+    { key: 'deduction', label: tr('الخصم'), render: (r) => r.deduction ? <span className="text-destructive">{moneyAr(r.deduction)}</span> : '—' },
+    { key: 'net', label: tr('الصافي'), render: (r) => <b>{moneyAr(r.net)}</b> },
     {
-      key: 'status', label: 'الحالة',
+      key: 'status', label: tr('الحالة'),
       render: (r) => r.status === 'PAID'
         ? <StatusBadge variant="success">{PAYROLL_STATUS_LABELS.PAID}</StatusBadge>
         : <StatusBadge variant="warn">{PAYROLL_STATUS_LABELS.PENDING}</StatusBadge>,
     },
-    { key: 'paidAt', label: 'تاريخ الصرف', render: (r) => <span className="text-xs">{r.paidAt ? `${dateTimeAr(r.paidAt)}${r.paidMethod ? ` · ${r.paidMethod}` : ''}` : '—'}</span> },
+    { key: 'paidAt', label: tr('تاريخ الصرف'), render: (r) => <span className="text-xs">{r.paidAt ? `${dateTimeAr(r.paidAt)}${r.paidMethod ? ` · ${r.paidMethod}` : ''}` : '—'}</span> },
     {
-      key: 'actions', label: 'إجراءات',
+      key: 'actions', label: tr('إجراءات'),
       render: (r) => !canManage ? null : (
         <div className="flex gap-1">
           {r.status === 'PENDING' ? (
             <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setPaying(r)}
-              aria-label={`صرف راتب ${r.teacherName}`}><BadgeCheck className="size-4" aria-hidden /> صرف</Button>
+              aria-label={tr("صرف راتب {v0}", { v0: r.teacherName })}><BadgeCheck className="size-4" aria-hidden />{' '}{tr("صرف")}</Button>
           ) : (
             <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => revert.run(r)} disabled={revert.pending}
-              aria-label={`إرجاع راتب ${r.teacherName}`}><RotateCcw className="size-4" /></Button>
+              aria-label={tr("إرجاع راتب {v0}", { v0: r.teacherName })}><RotateCcw className="size-4" /></Button>
           )}
           <Button variant="ghost" size="icon" className="size-10 p-1" onClick={() => setEditing(r)}
-            aria-label={`تعديل راتب ${r.teacherName}`}><Wallet className="size-4" /></Button>
+            aria-label={tr("تعديل راتب {v0}", { v0: r.teacherName })}><Wallet className="size-4" /></Button>
         </div>
       ),
     },
@@ -92,12 +93,12 @@ export function PayrollScreen() {
   return (
     <div>
       {element}
-      <PageHeader title="رواتب المعلمين" subtitle={`مسير شهر ${monthLabelAr(year, month)} داخل نطاقك`} />
+      <PageHeader title={tr("رواتب المعلمين")} subtitle={tr("مسير شهر {v0} داخل نطاقك", { v0: monthLabelAr(year, month) })} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="إجمالي المستحق" value={moneyAr(s?.expected ?? 0)} hint={`${s?.count ?? 0} سطر`} />
-        <StatCard label="المصروف" value={moneyAr(s?.paid ?? 0)} hint={`${s?.paidCount ?? 0} سطر معتمد`} />
-        <StatCard label="المتبقي" value={moneyAr(Math.max(0, (s?.expected ?? 0) - (s?.paid ?? 0)))} />
-        <StatCard label="الشهر" value={monthLabelAr(year, month)} />
+        <StatCard label={tr("إجمالي المستحق")} value={moneyAr(s?.expected ?? 0)} hint={tr("{v0} سطر", { v0: s?.count ?? 0 })} />
+        <StatCard label={tr("المصروف")} value={moneyAr(s?.paid ?? 0)} hint={tr("{v0} سطر معتمد", { v0: s?.paidCount ?? 0 })} />
+        <StatCard label={tr("المتبقي")} value={moneyAr(Math.max(0, (s?.expected ?? 0) - (s?.paid ?? 0)))} />
+        <StatCard label={tr("الشهر")} value={monthLabelAr(year, month)} />
       </div>
       <DataTable
         columns={columns}
@@ -107,22 +108,21 @@ export function PayrollScreen() {
         loading={list.isLoading}
         error={list.error as Error | null}
         onRetry={() => list.refetch()}
-        emptyMessage="لا توجد سطور رواتب لهذا الشهر — أضف أول سطر بزر «سطر راتب»"
+        emptyMessage={tr("لا توجد سطور رواتب لهذا الشهر — أضف أول سطر بزر «سطر راتب»")}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="بحث باسم المعلم" />
-            <select value={String(year)} onChange={(e) => { setYear(Number(e.target.value)); setPage(1); }} aria-label="السنة"
+            <SearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={tr("بحث باسم المعلم")} />
+            <select value={String(year)} onChange={(e) => { setYear(Number(e.target.value)); setPage(1); }} aria-label={tr("السنة")}
               className="rounded-md border border-input bg-background px-3 py-2 text-sm">
               {Array.from({ length: 7 }, (_, i) => now.getFullYear() - 3 + i).map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
-            <select value={String(month)} onChange={(e) => { setMonth(Number(e.target.value)); setPage(1); }} aria-label="الشهر"
+            <select value={String(month)} onChange={(e) => { setMonth(Number(e.target.value)); setPage(1); }} aria-label={tr("الشهر")}
               className="rounded-md border border-input bg-background px-3 py-2 text-sm">
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option key={m} value={m}>{monthLabelAr(year, m)}</option>)}
             </select>
             {canManage ? (
               <Button size="sm" className="bg-brand hover:bg-brand-strong" onClick={() => setCreating(true)}>
-                <Plus className="size-4" aria-hidden /> سطر راتب
-              </Button>
+                <Plus className="size-4" aria-hidden />{' '}{tr("سطر راتب")}</Button>
             ) : null}
           </div>
         }
@@ -174,9 +174,9 @@ function PayrollFormDialog({ open, row, knownRows, defaultYear, defaultMonth, on
 
   const save = useAction(async () => {
     if (target && amountsChanged) {
-      const ok = await confirm('تحديث مسودة موجودة',
-        `يوجد سطر «مستحق» للمعلم «${target.teacherName}» لشهر ${monthLabelAr(Number(year), Number(month))} بالقيم الحالية — ستُحدَّث مسودة موجودة بالقيم الجديدة.`,
-        true, 'تحديث المسودة');
+      const ok = await confirm(tr('تحديث مسودة موجودة'),
+        tr("يوجد سطر «مستحق» للمعلم «{v0}» لشهر {v1} بالقيم الحالية — ستُحدَّث مسودة موجودة بالقيم الجديدة.", { v0: target.teacherName, v1: monthLabelAr(Number(year), Number(month)) }),
+        true, tr('تحديث المسودة'));
       if (!ok) return CANCELLED;
     }
     await api('/api/payroll', {
@@ -191,59 +191,59 @@ function PayrollFormDialog({ open, row, knownRows, defaultYear, defaultMonth, on
     setNote(''); setKey('');
     onSaved();
     onClose();
-  }, { successMessage: 'تم حفظ سطر الراتب' });
+  }, { successMessage: tr('تم حفظ سطر الراتب') });
 
   const nums = [Number(base), Number(bonus) || 0, Number(deduction) || 0];
   const valid = row ? nums.every((n) => Number.isFinite(n)) : (teacherId && Number(base) >= 0 && Number.isFinite(Number(base)));
   // سطر معتمد الصرف: مبالغه مقفلة حتى الإرجاع إلى «مستحق»
   const paid = row?.status === 'PAID';
-  const amountHint = 'أرجعه إلى مستحق أولاً قبل تعديل المبالغ';
+  const amountHint = tr('أرجعه إلى مستحق أولاً قبل تعديل المبالغ');
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{row ? `تعديل راتب: ${row.teacherName}` : 'سطر راتب جديد'}</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{row ? tr("تعديل راتب: {v0}", { v0: row.teacherName }) : tr('سطر راتب جديد')}</DialogTitle></DialogHeader>
         {element}
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.run(); }}>
           {!row ? (
-            <SelectField id="pr-teacher" label="المعلم" value={teacherId} onChange={setTeacherId} required>
-              <option value="">اختر المعلم</option>
+            <SelectField id="pr-teacher" label={tr("المعلم")} value={teacherId} onChange={setTeacherId} required>
+              <option value="">{tr("اختر المعلم")}</option>
               {teachers.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}{t.employeeNo ? ` — ${t.employeeNo}` : ''}</option>)}
             </SelectField>
           ) : null}
           <div className="grid grid-cols-2 gap-3">
-            <SelectField id="pr-f-year" label="السنة" value={year} onChange={setYear} required disabled={!!row}>
+            <SelectField id="pr-f-year" label={tr("السنة")} value={year} onChange={setYear} required disabled={!!row}>
               {Array.from({ length: 7 }, (_, i) => now.getFullYear() - 3 + i).map((y) => <option key={y} value={y}>{y}</option>)}
             </SelectField>
-            <SelectField id="pr-f-month" label="الشهر" value={month} onChange={setMonth} required disabled={!!row}>
+            <SelectField id="pr-f-month" label={tr("الشهر")} value={month} onChange={setMonth} required disabled={!!row}>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option key={m} value={m}>{monthLabelAr(Number(year), m)}</option>)}
             </SelectField>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="pr-base">الأساسي (ريال)</Label>
+              <Label htmlFor="pr-base">{tr("الأساسي (ريال)")}</Label>
               <Input id="pr-base" type="number" min={0} step={1} dir="ltr" className="text-left" value={base}
                 onChange={(e) => setBase(e.target.value)} required disabled={paid} title={paid ? amountHint : undefined} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pr-bonus">المكافأة</Label>
+              <Label htmlFor="pr-bonus">{tr("المكافأة")}</Label>
               <Input id="pr-bonus" type="number" min={0} step={1} dir="ltr" className="text-left" value={bonus}
                 onChange={(e) => setBonus(e.target.value)} disabled={paid} title={paid ? amountHint : undefined} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pr-deduction">الخصم</Label>
+              <Label htmlFor="pr-deduction">{tr("الخصم")}</Label>
               <Input id="pr-deduction" type="number" min={0} step={1} dir="ltr" className="text-left" value={deduction}
                 onChange={(e) => setDeduction(e.target.value)} disabled={paid} title={paid ? amountHint : undefined} />
             </div>
           </div>
           {paid ? <p className="text-xs font-medium text-warn-ink">{amountHint}.</p> : null}
           <div className="space-y-1.5">
-            <Label htmlFor="pr-note">ملاحظة</Label>
-            <Input id="pr-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="اختياري" />
+            <Label htmlFor="pr-note">{tr("ملاحظة")}</Label>
+            <Input id="pr-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("اختياري")} />
           </div>
           <DialogFooter className="flex-row justify-start gap-2">
-            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending || !valid || paid}>حفظ</Button>
-            <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+            <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={save.pending || !valid || paid}>{tr("حفظ")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -260,23 +260,23 @@ function PayDialog({ row, onClose, onSaved }: { row: PayrollRow | null; onClose:
     await api(`/api/payroll/${row.id}/pay`, { method: 'POST', body: { paidMethod: method || null } });
     onSaved();
     onClose();
-  }, { successMessage: 'تم اعتماد الصرف' });
+  }, { successMessage: tr('تم اعتماد الصرف') });
   return (
     <Dialog open={!!row} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-sm max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>اعتماد صرف الراتب</DialogTitle></DialogHeader>
+      <DialogContent dir={uiDir()} className="max-w-sm max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{tr("اعتماد صرف الراتب")}</DialogTitle></DialogHeader>
         {row ? (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); pay.run(); }}>
-            <p className="text-sm text-muted-foreground">صافي راتب «{row.teacherName}» لشهر {monthLabelAr(row.year, row.month)}: <b className="text-foreground">{moneyAr(row.net)}</b></p>
-            <SelectField id="pr-method" label="وسيلة الدفع" value={method} onChange={setMethod}>
-              <option value="">بدون تحديد</option>
-              <option value="نقدي">نقدي</option>
-              <option value="تحويل بنكي">تحويل بنكي</option>
-              <option value="محفظة إلكترونية">محفظة إلكترونية</option>
+            <p className="text-sm text-muted-foreground">{tr("صافي راتب «")}{row.teacherName}{tr("» لشهر")}{' '}{monthLabelAr(row.year, row.month)}: <b className="text-foreground">{moneyAr(row.net)}</b></p>
+            <SelectField id="pr-method" label={tr("وسيلة الدفع")} value={method} onChange={setMethod}>
+              <option value="">{tr("بدون تحديد")}</option>
+              <option value={tr("نقدي")}>{tr("نقدي")}</option>
+              <option value={tr("تحويل بنكي")}>{tr("تحويل بنكي")}</option>
+              <option value={tr("محفظة إلكترونية")}>{tr("محفظة إلكترونية")}</option>
             </SelectField>
             <DialogFooter className="flex-row justify-start gap-2">
-              <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={pay.pending}><CircleDollarSign className="size-4" aria-hidden /> اعتماد الصرف</Button>
-              <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
+              <Button type="submit" className="bg-brand hover:bg-brand-strong" disabled={pay.pending}><CircleDollarSign className="size-4" aria-hidden />{' '}{tr("اعتماد الصرف")}</Button>
+              <Button type="button" variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
             </DialogFooter>
           </form>
         ) : null}

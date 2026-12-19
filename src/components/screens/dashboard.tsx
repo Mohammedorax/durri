@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api-client';
-import { useLang } from '@/lib/i18n';
+import { useLang, tr, uiDir } from '@/lib/i18n';
 import { PageHeader, StatCard, LoadingView, ErrorView, StatusBadge, ColorDot } from '@/components/shared';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { ACTIVITY_STATUS_LABELS, ACTIVITY_TYPE_LABELS, dateTimeAr } from '@/lib/format';
@@ -33,7 +33,7 @@ export function DashboardScreen() {
   });
 
   if (isLoading) return <LoadingView />;
-  if (error || !data) return <ErrorView message="تعذر تحميل الملخص" onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorView message={tr("تعذر تحميل الملخص")} onRetry={() => refetch()} />;
   const c = data.counts;
   const split = data.sessionSplit;
 
@@ -71,7 +71,7 @@ export function DashboardScreen() {
 
       {/* الرسوم الحية على أسطح زجاجية: منحنى الحضور المتراكم + دائرة التوزيع بإجمالي مركزي */}
       <div className="grid min-w-0 gap-3 lg:grid-cols-5 mb-6 stagger">
-        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-3" aria-label="اتجاه الحضور">
+        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-3" aria-label={tr("اتجاه الحضور")}>
           <h2 className="font-semibold mb-3">{t('dash.trendTitle')}</h2>
           <div dir="ltr" className="min-w-0">
             <ChartContainer config={ATTENDANCE_CHART} className="h-52 w-full">
@@ -88,7 +88,7 @@ export function DashboardScreen() {
               </AreaChart>
             </ChartContainer>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="مفتاح الرسم">
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={tr("مفتاح الرسم")}>
             {(Object.keys(ATTENDANCE_CHART) as (keyof typeof ATTENDANCE_CHART)[]).map((k) => (
               <li key={k} className="flex items-center gap-1.5">
                 <span className="size-2.5 rounded-full" style={{ background: ATTENDANCE_CHART[k].color }} aria-hidden />
@@ -98,7 +98,7 @@ export function DashboardScreen() {
           </ul>
         </section>
 
-        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-2" aria-label="توزيع الجلسات">
+        <section className="glass min-w-0 rounded-lg border p-4 lg:col-span-2" aria-label={tr("توزيع الجلسات")}>
           <h2 className="font-semibold mb-3">{t('dash.splitTitle')}</h2>
           {split.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">{t('dash.noSessions')}</p>
@@ -121,7 +121,7 @@ export function DashboardScreen() {
                     </Pie>
                   </PieChart>
                 </ChartContainer>
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center" dir="rtl">
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center" dir={uiDir()}>
                   <div className="text-center">
                     <p className="text-2xl font-bold">{c.sessions30}</p>
                     <p className="text-xs text-muted-foreground">{t('dash.sessionsCount')}</p>
@@ -133,7 +133,7 @@ export function DashboardScreen() {
                   <li key={s.type}>{SESSION_CHART[s.type]?.label ?? s.type}: {s.count}</li>
                 ))}
               </ul>
-              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="توزيع الجلسات">
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={tr("توزيع الجلسات")}>
                 {split.map((s, i) => (
                   <li key={s.type} className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full" style={{ background: SESSION_COLORS[i % SESSION_COLORS.length] }} aria-hidden />
@@ -146,7 +146,7 @@ export function DashboardScreen() {
         </section>
       </div>
 
-      <section className="glass min-w-0 rounded-lg border" aria-label="الأنشطة القادمة">
+      <section className="glass min-w-0 rounded-lg border" aria-label={tr("الأنشطة القادمة")}>
         <h2 className="font-semibold px-4 py-3 border-b">{t('dash.upcoming')}</h2>
         {data.upcomingActivities.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">{t('dash.upcomingEmpty')}</p>
