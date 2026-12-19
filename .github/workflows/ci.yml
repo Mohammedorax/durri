@@ -22,6 +22,7 @@ jobs:
       DATABASE_URL: postgresql://quran@127.0.0.1:5433/quran_platform?schema=public
       APP_SECRET: ci-build-secret-only-not-for-runtime-32chars!!
       ADMIN_PASSWORD: Admin#12345  # حساب اختبار CI فقط — قاعدة الخدمة مؤقتة وتُحذف بعد المهمة
+      TRUST_PROXY: 'true'         # اختبارات المحاكاة خلف بروكسي (Vercel يفعّلها تلقائياً)
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

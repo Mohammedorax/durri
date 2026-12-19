@@ -17,7 +17,9 @@ export const COOKIE_NAME = `${STAFF_COOKIE}|${PORTAL_COOKIE}`;
  * اترك TRUST_PROXY افتراضياً (true). عند التعرض المباشر بدون بروكسي اضبط TRUST_PROXY=false
  * لتجاهل الترويسة المزوَّرة — يصبح حاجز IP في تحديد المعدل حاجزاً عاماً صارماً بلا تجاوز.
  */
-export const TRUST_PROXY = process.env.TRUST_PROXY !== 'false';
+// الافتراضي آمن: لا نثق بترويسات البروكسي إلا على Vercel (بروكسيها يكتبها) أو عند TRUST_PROXY=true صراحة
+const TRUST_PROXY_DEFAULT = process.env.VERCEL ? 'true' : 'false';
+export const TRUST_PROXY = (process.env.TRUST_PROXY ?? TRUST_PROXY_DEFAULT) !== 'false';
 
 /**
  * أصول مصرّح بها صراحة لطلبات التعديل، مفصولة بفواصل، تُقبل مهما كانت ترويسة Host:

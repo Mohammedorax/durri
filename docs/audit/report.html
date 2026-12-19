@@ -73,13 +73,13 @@
   <header class="hero">
     <p class="kicker">تقرير ما بعد التنفيذ — من d92a072 إلى الإصلاحات المُتحقَّق منها</p>
     <h1>النتيجة: 8/8 نماذج TLA-ts · 99/99 اختباراً · bun audit = 0 ثغرات · CI أخضر</h1>
-    <p>نُفِّذت الخطة المعتمدة: أُصلحت F1–F10 (بما فيها XSS المخزَّن، بيانات المعاينة، الاعتماديات، نطاق المعاينة، سباقات السعة والخطط)، وأُبقيت F11 دون تغيير سلوكي مع توثيق شرط البروكسي، وأُضيف حد للصفحة ضمن F12. التفاصيل الكاملة في <span dir="ltr">docs/audit-report.md</span>.</p>
+    <p>نُفِّذت الخطة المعتمدة: أُصلحت F1–F10 (بما فيها XSS المخزَّن، بيانات المعاينة، الاعتماديات، نطاق المعاينة، سباقات السعة والخطط)، وأُصلحت F11 (الافتراضي آمن ويتفعّل تلقائياً على Vercel)، وأُضيف حد للصفحة ضمن F12. التفاصيل الكاملة في <span dir="ltr">docs/audit-report.md</span>.</p>
     <div class="chips">
       <span class="chip">F1–F10 مُصلَحة ومختبرة</span>
       <span class="chip">bun audit: 0 ثغرات</span>
       <span class="chip">TLA-ts: 8/8</span>
       <span class="chip">Bun test: 99/99</span>
-      <span class="chip">F11/F12: مخاطر موثّقة</span>
+      <span class="chip">F12: بنود موثّقة</span>
     </div>
   </header>
 
@@ -262,7 +262,7 @@
         <span class="chip" style="background:#fff;color:var(--green);border-color:var(--green-line)">✓ ESLint · tsc · next build · migrate reset</span>
         <span class="chip" style="background:#fff;color:var(--amber);border-color:var(--amber-line)">✓ CI على GitHub: ناجح (1د23ث — run 50434783319)</span>
       </div>
-      <p style="font-size:12.5px;margin:10px 0 0">التراجع: <span dir="ltr">git revert &lt;sha&gt;</span> يعيد الكود والهجرة؛ الفهرس الفريد الجزئي يُحذف بـ<span dir="ltr">DROP INDEX "StudentPlan_active_template_unique";</span> عند الحاجة. المتبقيات الصريحة: F11 (<span dir="ltr">TRUST_PROXY</span> بانتظار ضبط البروكسي)، قياس التوقيت/الحمل، والوصولية الحية بمتصفح لم تُنفَّذ (أدوات غير متوفرة).</p>
+      <p style="font-size:12.5px;margin:10px 0 0">التراجع: <span dir="ltr">git revert &lt;sha&gt;</span> يعيد الكود والهجرة؛ الفهرس الفريد الجزئي يُحذف بـ<span dir="ltr">DROP INDEX "StudentPlan_active_template_unique";</span> عند الحاجة. المتبقيات الصريحة: F12 (قياس التوقيت، قياس التوقيت/الحمل، والوصولية الحية بمتصفح لم تُنفَّذ (أدوات غير متوفرة).</p>
     </div>
   </section>
 </div><script>

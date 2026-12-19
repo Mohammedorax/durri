@@ -55,3 +55,9 @@ NODE_ENV=production node .next/standalone/server.js   # أو bun
 ```
 
 شغّله خلف وكيل TLS (مثل Caddy — انظر `Caddyfile`) ليمتص HTTPS وترويسات الأمان من `next.config.ts` تعمل كما هي.
+
+## ملاحظة أمنية (TRUST_PROXY)
+- على Vercel يكون TRUST_PROXY مفعّلاً تلقائياً لأن بروكسي Vercel يعيد كتابة ترويسات IP.
+- عند النشر خلف Caddy أو بروكسي آخر اضبط TRUST_PROXY=true وتأكد أن البروكسي يستبدل X-Forwarded-For وX-Real-IP ولا يمرر قيم العميل.
+- عند تشغيل الخادم مباشرة (بلا بروكسي) اترك الافتراضي (alse) لمنع انتحال IP وتجاوز حدود المحاولات.
+
