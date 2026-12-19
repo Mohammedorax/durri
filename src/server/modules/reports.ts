@@ -172,6 +172,81 @@ export async function attendanceReport(ctx: AuthContext, args: { from?: string; 
   return { rows, from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 }
 
+/** تقرير مقارنة المساجد: مؤشرات مجمّعة لكل مسجد داخل نطاق المستخدم */
+export async function mosquesReport(ctx: AuthContext, args: { from?: string; to?: string }) {
+  const now = new Date();
+  const from = args.from ? new Date(args.from) : new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const to = args.to ? new Date(args.to) : now;
+  const mosques = await db.mosque.findMany({
+    where: { archivedAt: null, ...(mosqueFilter(ctx) ?? {}) },
+    select: { id: true, name: true, complex: { select: { name: true } } },
+    orderBy: { name: 'asc' },
+  });
+  const ids = mosques.map((m) => m.id);
+  const base = { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  if (ids.length === 0) return { rows: [], ...base };
+  const [students, halaqatCounts, sessions, attendance, exams, halaqat] = await Promise.all([
+    db.student.groupBy({ by: ['mosqueId'], where: { archivedAt: null, mosqueId: { in: ids } }, _count: { _all: true } }),
+    db.halaqah.groupBy({ by: ['mosqueId'], where: { archivedAt: null, mosqueId: { in: ids } }, _count: { _all: true } }),
+    db.recitationSession.groupBy({
+      by: ['halaqahId'],
+      where: { archivedAt: null, date: { gte: from, lte: to }, halaqah: { mosqueId: { in: ids } } },
+      _count: { _all: true }, _sum: { ayahCount: true },
+    }),
+    db.attendanceRecord.groupBy({
+      by: ['halaqahId', 'status'],
+      where: { date: { gte: from, lte: to }, halaqah: { mosqueId: { in: ids } } },
+      _count: { _all: true },
+    }),
+    db.exam.groupBy({
+      by: ['mosqueId'],
+      where: { mosqueId: { in: ids }, date: { gte: from, lte: to }, score: { not: null } },
+      _count: { _all: true }, _avg: { score: true },
+    }),
+    // خريطة الحلقات لكل مسجد (بما فيها المؤرشفة) لعزو الجلسات والحضور التاريخية
+    db.halaqah.findMany({ where: { mosqueId: { in: ids } }, select: { id: true, mosqueId: true } }),
+  ]);
+  const halaqahToMosque = new Map(halaqat.map((h) => [h.id, h.mosqueId]));
+  const studentsBy = new Map(students.map((s) => [s.mosqueId, s._count._all]));
+  const halaqatBy = new Map(halaqatCounts.map((h) => [h.mosqueId, h._count._all]));
+  const examsBy = new Map(exams.map((e) => [e.mosqueId, e]));
+  const sessionAgg = new Map<string, { sessions: number; ayahs: number }>();
+  for (const s of sessions) {
+    const mosqueId = halaqahToMosque.get(s.halaqahId);
+    if (!mosqueId) continue;
+    const cur = sessionAgg.get(mosqueId) ?? { sessions: 0, ayahs: 0 };
+    cur.sessions += s._count._all; cur.ayahs += s._sum.ayahCount ?? 0;
+    sessionAgg.set(mosqueId, cur);
+  }
+  const attAgg = new Map<string, { present: number; late: number; absent: number; excused: number }>();
+  for (const a of attendance) {
+    const mosqueId = halaqahToMosque.get(a.halaqahId);
+    if (!mosqueId) continue;
+    const cur = attAgg.get(mosqueId) ?? { present: 0, late: 0, absent: 0, excused: 0 };
+    if (a.status === 'PRESENT') cur.present += a._count._all;
+    else if (a.status === 'LATE') cur.late += a._count._all;
+    else if (a.status === 'ABSENT') cur.absent += a._count._all;
+    else if (a.status === 'EXCUSED') cur.excused += a._count._all;
+    attAgg.set(mosqueId, cur);
+  }
+  const rows = mosques.map((m) => {
+    const s = sessionAgg.get(m.id) ?? { sessions: 0, ayahs: 0 };
+    const a = attAgg.get(m.id) ?? { present: 0, late: 0, absent: 0, excused: 0 };
+    const total = a.present + a.late + a.absent + a.excused;
+    const e = examsBy.get(m.id);
+    return {
+      mosqueId: m.id, mosqueName: m.name, complexName: m.complex.name,
+      students: studentsBy.get(m.id) ?? 0, halaqat: halaqatBy.get(m.id) ?? 0,
+      sessions: s.sessions, ayahs: s.ayahs,
+      present: a.present, late: a.late, absent: a.absent, excused: a.excused, attendanceTotal: total,
+      attendanceRate: total > 0 ? Math.round(((a.present + a.late) / total) * 100) : null,
+      examsCount: e?._count._all ?? 0,
+      examAvg: e?._avg.score != null ? Math.round(e._avg.score * 10) / 10 : null,
+    };
+  });
+  return { rows, ...base };
+}
+
 /** تقرير التقييمات لكل جلسة نوع */
 export async function gradesBreakdown(ctx: AuthContext, args: { from?: string; to?: string }) {
   const now = new Date();

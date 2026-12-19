@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { api, ApiError } from '@/lib/api-client';
 import { applyBrandTheme, applyFavicon } from '@/lib/store';
-import { ATTENDANCE_LABELS, GRADE_LABELS, SESSION_TYPE_LABELS, dateAr, surahName } from '@/lib/format';
+import { ATTENDANCE_LABELS, GRADE_LABELS, SESSION_TYPE_LABELS, PLAN_STATUS_LABELS, EXAM_KIND_LABELS, CERTIFICATE_KIND_LABELS, dateAr, surahName } from '@/lib/format';
 import { StatCard, StatusBadge } from '@/components/shared';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ArrowLeft, BookOpen, LogOut, Loader2, ShieldCheck } from 'lucide-react';
@@ -20,6 +20,9 @@ interface Overview {
   attendance: { date: string; status: string; halaqahName: string }[];
   attendanceTotals: { status: string; count: number }[];
   plans: { id: string; kind: string; surahNumber: number; fromAyah: number | null; toAyah: number | null; targetDate: string | null; status: string }[];
+  notices: { id: string; title: string; body: string; createdAt: string }[];
+  exams: { id: string; kind: string; date: string; fromSurah: number | null; toSurah: number | null; juzCount: number | null; score: number | null; notes: string | null }[];
+  certificates: { id: string; serial: string; kind: string; title: string | null; juzCount: number | null; grade: string | null; issuedAt: string }[];
 }
 
 export function PortalApp() {
@@ -170,6 +173,11 @@ export function PortalApp() {
                 <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs leading-relaxed text-white/65">
                   الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.
                 </p>
+                <p className="mt-2 text-center text-xs text-white/70">
+                  <a href="/privacy" className="underline underline-offset-4 hover:text-white">سياسة الخصوصية</a>
+                  <span aria-hidden> · </span>
+                  <a href="/terms" className="underline underline-offset-4 hover:text-white">شروط الاستخدام</a>
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -198,7 +206,7 @@ export function PortalApp() {
               </div>
             )}
             <div className="min-w-0">
-              <p className="font-bold truncate">{brand.organizationName || 'بوابة ولي الأمر'}</p>
+              <h1 className="font-bold truncate">{brand.organizationName || 'بوابة ولي الأمر'}</h1>
               <p className="text-sm text-muted-foreground truncate">{data.student.name}</p>
             </div>
           </div>
@@ -217,6 +225,62 @@ export function PortalApp() {
           <StatCard label="المستوى" value={data.student.levelName ?? '—'} />
           <StatCard label="نسبة الحضور" value={totalAtt ? `${Math.round((present / totalAtt) * 100)}%` : '—'} />
         </section>
+
+        <section aria-label="إشعارات أولياء الأمور" className="glass rounded-lg border">
+          <h2 className="font-semibold px-4 py-3 border-b">إشعارات وتنبيهات</h2>
+          {data.notices.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted-foreground">لا توجد إشعارات حالياً.</p>
+          ) : (
+            <ul className="divide-y">
+              {data.notices.map((n) => (
+                <li key={n.id} className="px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold">{n.title}</p>
+                    <span className="text-xs text-muted-foreground">{dateAr(n.createdAt)}</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">{n.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {data.plans.length > 0 ? (
+          <section aria-label="خطط الطالب" className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">الخطط الدراسية القادمة</h2>
+            <ul className="divide-y">
+              {data.plans.map((p) => (
+                <li key={p.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{p.kind === 'MEMORIZE' ? 'حفظ' : 'مراجعة'} — سورة {surahName(p.surahNumber)}
+                      {p.fromAyah && p.toAyah ? ` (الآيات ${p.fromAyah}–${p.toAyah})` : ''}</p>
+                    {p.targetDate ? <p className="text-xs text-muted-foreground mt-0.5">موعد مستهدف: {dateAr(p.targetDate)}</p> : null}
+                  </div>
+                  <StatusBadge variant={p.status === 'IN_PROGRESS' ? 'warn' : 'muted'}>{PLAN_STATUS_LABELS[p.status] ?? p.status}</StatusBadge>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {data.exams.length > 0 ? (
+          <section aria-label="اختبارات الطالب" className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">الاختبارات</h2>
+            <ul className="divide-y">
+              {data.exams.map((e) => (
+                <li key={e.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{EXAM_KIND_LABELS[e.kind] ?? e.kind}
+                      {e.fromSurah ? ` — من ${surahName(e.fromSurah)}${e.toSurah && e.toSurah !== e.fromSurah ? ` إلى ${surahName(e.toSurah)}` : ''}` : ''}
+                      {e.juzCount ? ` (${e.juzCount} جزء)` : ''}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{dateAr(e.date)}{e.notes ? ` · ${e.notes}` : ''}</p>
+                  </div>
+                  <span className="text-sm font-bold tabular-nums">{e.score != null ? `${e.score}/100` : '—'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section aria-label="الجلسات الأخيرة" className="glass rounded-lg border">
           <h2 className="font-semibold px-4 py-3 border-b">جلسات التسميع الأخيرة</h2>
@@ -258,6 +322,23 @@ export function PortalApp() {
             </ul>
           )}
         </section>
+
+        {data.certificates.length > 0 ? (
+          <section aria-label="شهادات الطالب" className="glass rounded-lg border">
+            <h2 className="font-semibold px-4 py-3 border-b">الشهادات</h2>
+            <ul className="divide-y">
+              {data.certificates.map((c) => (
+                <li key={c.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{c.title || CERTIFICATE_KIND_LABELS[c.kind] || c.kind}{c.juzCount ? ` — ${c.juzCount} جزء` : ''}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">رقم الشهادة: <span dir="ltr">{c.serial}</span> · {dateAr(c.issuedAt)}</p>
+                  </div>
+                  {c.grade ? <StatusBadge variant={c.grade === 'EXCELLENT' ? 'success' : c.grade === 'NEEDS_WORK' ? 'warn' : 'muted'}>{GRADE_LABELS[c.grade] ?? c.grade}</StatusBadge> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </main>
     </div>
   );

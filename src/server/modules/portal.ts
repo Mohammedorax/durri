@@ -36,7 +36,7 @@ export async function portalOverview(studentId: string) {
   if (!student) throw notFound('الطالب غير موجود');
   const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000); // آخر 60 يوماً
   // إشعارات أولياء الأمور: إشعارات مسجد الطالب + الإشعارات العامة (mosqueId null)
-  const [recentSessions, attendance, plans, attendanceAgg, notices] = await Promise.all([
+  const [recentSessions, attendance, plans, attendanceAgg, notices, exams, certificates] = await Promise.all([
     db.recitationSession.findMany({
       where: { studentId, archivedAt: null, date: { gte: since } },
       orderBy: { date: 'desc' },
@@ -60,6 +60,18 @@ export async function portalOverview(studentId: string) {
       orderBy: { createdAt: 'desc' }, take: 10,
       select: { id: true, title: true, body: true, createdAt: true },
     }),
+    db.exam.findMany({
+      where: { studentId },
+      orderBy: { date: 'desc' },
+      take: 8,
+      select: { id: true, kind: true, date: true, fromSurah: true, toSurah: true, juzCount: true, score: true, notes: true },
+    }),
+    db.certificate.findMany({
+      where: { studentId, cancelledAt: null },
+      orderBy: { issuedAt: 'desc' },
+      take: 10,
+      select: { id: true, serial: true, kind: true, title: true, juzCount: true, grade: true, issuedAt: true },
+    }),
   ]);
   return {
     student: {
@@ -78,5 +90,7 @@ export async function portalOverview(studentId: string) {
     attendanceTotals: attendanceAgg.map((a) => ({ status: a.status, count: a._count._all })),
     notices: notices.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt.toISOString() })),
     plans: plans.map((p) => ({ id: p.id, kind: p.kind, surahNumber: p.surahNumber, fromAyah: p.fromAyah, toAyah: p.toAyah, targetDate: p.targetDate, status: p.status })),
+    exams: exams.map((e) => ({ id: e.id, kind: e.kind, date: e.date, fromSurah: e.fromSurah, toSurah: e.toSurah, juzCount: e.juzCount, score: e.score, notes: e.notes })),
+    certificates: certificates.map((c) => ({ id: c.id, serial: c.serial, kind: c.kind, title: c.title, juzCount: c.juzCount, grade: c.grade, issuedAt: c.issuedAt })),
   };
 }

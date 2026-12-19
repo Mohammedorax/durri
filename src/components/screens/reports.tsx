@@ -115,6 +115,10 @@ export function ReportsScreen() {
       openPrintWindow({ ...base, title: 'تقرير الحضور',
         columns: ['الحلقة', 'المسجد', 'حاضر', 'متأخر', 'غائب', 'بعذر', 'النسبة %'],
         rows: (attendance.data?.rows ?? []).map((r) => [r.halaqahName, r.mosqueName, r.present, r.late, r.absent, r.excused, r.rate ?? '—']) });
+    } else if (tab === 'mosques') {
+      openPrintWindow({ ...base, title: 'تقرير مقارنة المساجد',
+        columns: ['المسجد', 'المجمع', 'الطلاب', 'الحلقات', 'الجلسات', 'الآيات', 'نسبة الحضور %', 'الاختبارات', 'متوسط الاختبارات'],
+        rows: (mosques.data?.rows ?? []).map((r) => [r.mosqueName, r.complexName, r.students, r.halaqat, r.sessions, r.ayahs, r.attendanceRate ?? '—', r.examsCount, r.examAvg ?? '—']) });
     } else {
       openPrintWindow({ ...base, title: 'توزيع التقييمات',
         columns: ['التقييم', 'عدد الجلسات', 'النسبة %'],
@@ -137,6 +141,11 @@ export function ReportsScreen() {
   const grades = useQuery<{ grade: string; count: number }[]>({
     queryKey: ['report-grades', debouncedFrom, debouncedTo],
     queryFn: () => api(`/api/reports?type=grades${debouncedFrom ? `&from=${debouncedFrom}` : ''}${debouncedTo ? `&to=${debouncedTo}` : ''}`),
+    placeholderData: keepPreviousData,
+  });
+  const mosques = useQuery<{ rows: MosqueReportRow[]; from: string; to: string }>({
+    queryKey: ['report-mosques', debouncedFrom, debouncedTo],
+    queryFn: () => api(`/api/reports?type=mosques${debouncedFrom ? `&from=${debouncedFrom}` : ''}${debouncedTo ? `&to=${debouncedTo}` : ''}`),
     placeholderData: keepPreviousData,
   });
 
@@ -195,6 +204,18 @@ export function ReportsScreen() {
     { key: 'mistakesSum', label: 'الأخطاء' },
   ];
 
+  const mosqueColumns: Column<MosqueReportRow>[] = [
+    { key: 'mosqueName', label: 'المسجد', render: (r) => <span className="font-medium">{r.mosqueName}</span> },
+    { key: 'complexName', label: 'المجمع', className: 'hidden lg:table-cell' },
+    { key: 'students', label: 'الطلاب' },
+    { key: 'halaqat', label: 'الحلقات', className: 'hidden sm:table-cell' },
+    { key: 'sessions', label: 'الجلسات' },
+    { key: 'ayahs', label: 'الآيات', className: 'hidden lg:table-cell' },
+    { key: 'attendanceRate', label: 'نسبة الحضور', render: (r) => r.attendanceRate !== null ? `${r.attendanceRate}%` : '—' },
+    { key: 'examsCount', label: 'الاختبارات', className: 'hidden sm:table-cell' },
+    { key: 'examAvg', label: 'متوسط الاختبارات', render: (r) => r.examAvg !== null ? r.examAvg : '—' },
+  ];
+
   const attendanceColumns: Column<AttendanceRow>[] = [
     { key: 'halaqahName', label: 'الحلقة', render: (r) => <span className="font-medium">{r.halaqahName}</span> },
     { key: 'mosqueName', label: 'المسجد' },
@@ -234,6 +255,7 @@ export function ReportsScreen() {
         <TabsList>
           <TabsTrigger value="students">تقدم الطلاب</TabsTrigger>
           <TabsTrigger value="attendance">الحضور</TabsTrigger>
+          <TabsTrigger value="mosques">مقارنة المساجد</TabsTrigger>
           <TabsTrigger value="grades">التقييمات</TabsTrigger>
         </TabsList>
         <TabsContent value="students">
@@ -260,6 +282,18 @@ export function ReportsScreen() {
             error={attendance.error as Error | null}
             onRetry={() => attendance.refetch()}
             emptyMessage="لا توجد سجلات حضور في الفترة"
+          />
+        </TabsContent>
+        <TabsContent value="mosques">
+          <DataTable
+            columns={mosqueColumns}
+            rows={mosques.data?.rows ?? []}
+            total={mosques.data?.rows.length ?? 0}
+            page={1} pageSize={100} onPage={() => {}}
+            loading={mosques.isLoading}
+            error={mosques.error as Error | null}
+            onRetry={() => mosques.refetch()}
+            emptyMessage="لا توجد مساجد ضمن نطاقك لعرض المقارنة"
           />
         </TabsContent>
         <TabsContent value="grades">
@@ -304,6 +338,12 @@ interface AttendanceRow {
   halaqahId: string; halaqahName: string; mosqueName: string;
   present: number; late: number; absent: number; excused: number; total: number; rate: number | null;
 }
+interface MosqueReportRow {
+  mosqueId: string; mosqueName: string; complexName: string;
+  students: number; halaqat: number; sessions: number; ayahs: number;
+  present: number; late: number; absent: number; excused: number; attendanceTotal: number;
+  attendanceRate: number | null; examsCount: number; examAvg: number | null;
+}
 
 /** أزرار التصدير تُستخدم في شاشة البيانات */
 export function ExportButtons({ halaqahId, from, to }: { halaqahId?: string; from?: string; to?: string }) {
@@ -322,6 +362,12 @@ export function ExportButtons({ halaqahId, from, to }: { halaqahId?: string; fro
       </a>
       <a href={`/api/export?entity=attendance${p ? `&${p}` : ''}`} download>
         <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> الحضور CSV</Button>
+      </a>
+      <a href={`/api/export?entity=teachers${p ? `&${p}` : ''}`} download>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> المعلمون CSV</Button>
+      </a>
+      <a href={`/api/export?entity=exam-results${p ? `&${p}` : ''}`} download>
+        <Button variant="outline" size="sm"><Download className="size-4" aria-hidden /> نتائج الاختبارات CSV</Button>
       </a>
     </div>
   );

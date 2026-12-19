@@ -210,6 +210,11 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
                   هل أنت ولي أمر؟ ادخل من بوابة أولياء الأمور
                 </button>
               </div>
+              <p className="mt-3 text-center text-xs text-white/70">
+                <a href="/privacy" className="underline underline-offset-4 hover:text-white">سياسة الخصوصية</a>
+                <span aria-hidden> · </span>
+                <a href="/terms" className="underline underline-offset-4 hover:text-white">شروط الاستخدام</a>
+              </p>
             </CardContent>
           </Card>
 

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { handle, json, dateParam } from '@/server/api';
 import { requireAuth, requirePermission } from '@/server/rbac';
-import { dashboardSummary, studentsProgressReport, attendanceReport, gradesBreakdown, dailyFollowup } from '@/server/modules/reports';
+import { dashboardSummary, studentsProgressReport, attendanceReport, gradesBreakdown, dailyFollowup, mosquesReport } from '@/server/modules/reports';
 
 export async function GET(req: NextRequest) {
   return handle(async () => {
@@ -27,6 +27,8 @@ export async function GET(req: NextRequest) {
         return json(await attendanceReport(ctx, { from, to }));
       case 'grades':
         return json(await gradesBreakdown(ctx, { from, to }));
+      case 'mosques':
+        return json(await mosquesReport(ctx, { from, to }));
       case 'followup':
         return json(await dailyFollowup(ctx));
       default:
