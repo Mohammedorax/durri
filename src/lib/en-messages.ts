@@ -348,7 +348,7 @@ export const EN_MESSAGES: Record<string, string> = {
   "اسم المستخدم": "Username",
   "تسجيل الدخول": "Sign in",
   "حسابات المعاينة": "Demo accounts",
-  "حسابات المعاينة — انقر حساباً لتعبئة النموذج": "Demo accounts — click an account to fill the form",
+  "حسابات المعاينة — انقر حساباً لتعبئة النموذج": "Demo accounts — click to fill",
   "كلمة المرور لكل الحسابات:": "Password for all accounts:",
   "مؤقتة للتجربة — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.": "Temporary for demo — change it from the Users screen before going live.",
   "هل أنت ولي أمر؟ ادخل من بوابة أولياء الأمور": "Are you a guardian? Enter through the Guardian Portal",

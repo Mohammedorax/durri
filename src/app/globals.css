@@ -794,6 +794,17 @@ html[data-brand='plum'].dark { --brand: oklch(0.70 0.14 320); }
   font-weight: 300;
   line-height: 1.95;
 }
+/* لابتوبات قصيرة الارتفاع (مثل 1366×768 و1280×720): ضغط خفيف للعناوين والمقدمات
+   كي تبقى شاشة الدخول والبوابة ضمن ارتفاع الشاشة بلا تمرير رأسي */
+@media (min-width: 1024px) and (max-height: 780px) {
+  .auth-slab .auth-display {
+    font-size: clamp(26px, 2.1vw + 12px, 42px);
+    line-height: 1.22;
+  }
+  .auth-slab .auth-lead {
+    line-height: 1.7;
+  }
+}
 
 /* أسطح زجاجية داكنة: بطاقات المزايا وبطاقة الدخول */
 .auth-feature,
@@ -840,7 +851,7 @@ html[data-brand='plum'].dark { --brand: oklch(0.70 0.14 320); }
 
 /* الحقول داخل البلاطة الداكنة: خلفية غائرة وحدود هادئة وتركيز زمردي واضح */
 .auth-slab input {
-  height: 2.875rem;
+  height: 2.75rem;
   border-radius: 0.875rem;
   background-color: rgba(11, 11, 12, 0.45);
   border-color: rgba(255, 255, 255, 0.14);
@@ -882,7 +893,7 @@ html[data-brand='plum'].dark { --brand: oklch(0.70 0.14 320); }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 3.25rem;
+  min-height: 3rem;
   padding: 6px;
   border-radius: 9999px;
   background: #fff;

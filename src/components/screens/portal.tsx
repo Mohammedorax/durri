@@ -101,70 +101,73 @@ export function PortalApp() {
 
   if (stage === 'login') {
     return (
-      // بوابة أولياء الأمور بروح صفحة الهبوط: البلاطة الداكنة نفسها وبطاقة زجاجية داكنة، مع main+h1 لمعالم ARIA
-      <main dir={uiDir()} className="relative min-h-dvh overflow-x-clip bg-background px-3 py-5 sm:px-5 sm:py-8 lg:px-8">
+      // بوابة أولياء الأمور بروح صفحة الهبوط: البلاطة الداكنة نفسها وبطاقة زجاجية داكنة،
+      // مضبوطة لتتّسع في الشاشة بلا تمرير: البطاقة وحدها على الجوال/اللوح والعمودان على lg
+      <main dir={uiDir()} className="relative flex min-h-dvh flex-col justify-center overflow-x-clip bg-background px-3 py-2.5 sm:px-5 sm:py-4 lg:px-8">
         <section
           aria-labelledby="portal-title"
-          className="auth-slab dark relative isolate mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-5xl items-center overflow-hidden border border-white/10 sm:min-h-[calc(100dvh-4rem)]"
+          className="auth-slab dark relative isolate mx-auto flex w-full max-w-5xl items-center overflow-hidden border border-white/10 lg:min-h-[calc(100dvh-2rem)]"
         >
           <div aria-hidden className="auth-glow pointer-events-none absolute inset-0" />
           <div aria-hidden className="auth-stars pointer-events-none absolute inset-0" />
           <span aria-hidden className="auth-bigword pointer-events-none absolute">{tr("اقرأ")}</span>
           <div className="absolute end-3 top-3 z-20 sm:end-5 sm:top-5"><LanguageToggle /></div>
 
-          <div className="relative z-10 grid w-full items-center gap-8 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-8 md:px-10 md:py-12 lg:gap-14 lg:px-14 lg:py-16">
-            {/* عمود التعريف بالبوابة */}
-            <div className="min-w-0">
+          <div className="relative z-10 grid w-full grid-cols-1 items-center gap-0 p-2.5 sm:p-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12 lg:px-12 lg:py-8">
+            {/* عمود التعريف بالبوابة — سطح المكتب فقط */}
+            <div className="hidden min-w-0 lg:block">
               <p className="auth-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
                 <span aria-hidden className="text-[11px]">✦</span>
                 {brand.academicYear ? tr("العام الدراسي {v0} · ", { v0: brand.academicYear }) : ''}{tr("بوابة أولياء الأمور")}</p>
-              <h1 id="portal-title" className="auth-display mt-4 font-display font-bold [text-wrap:balance]">{tr("تابِع تقدّم ابنك في الحلقة، من هاتفك")}</h1>
-              <p className="auth-lead mt-5 max-w-[52ch]">{tr("أدخل رمز الدخول الخاص الذي سلّمته لك الإدارة لعرض الحضور وجلسات التسميع والخطط الدراسية — بخصوصية تامة، ولا يظهر الرمز مرة أخرى بعد إصداره.")}</p>
-              <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-white/60">
+              <h2 id="portal-story-title" className="auth-display mt-3 font-display font-bold [text-wrap:balance]">{tr("تابِع تقدّم ابنك في الحلقة، من هاتفك")}</h2>
+              <p className="auth-lead mt-3 max-w-[52ch]">{tr("أدخل رمز الدخول الخاص الذي سلّمته لك الإدارة لعرض الحضور وجلسات التسميع والخطط الدراسية — بخصوصية تامة، ولا يظهر الرمز مرة أخرى بعد إصداره.")}</p>
+              <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-white/60">
                 <ShieldCheck className="auth-accent mt-0.5 size-4 shrink-0" aria-hidden />{tr("الرمز شخصي ومرتبط بالطالب وحده — احتفظ به ولا تشاركه.")}</p>
-              <a href="#/" className="auth-btn-glass mt-5 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85">{tr("دخول الموظفين")}<ArrowLeft className="size-3.5" aria-hidden />
+              <a href="#/" className="auth-btn-glass mt-3 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85">{tr("دخول الموظفين")}<ArrowLeft className="size-3.5" aria-hidden />
               </a>
             </div>
 
-            {/* بطاقة إدخال الرمز */}
-            <Card className="auth-card animate-pop mx-auto w-full max-w-md justify-self-center gap-0 rounded-3xl py-0 text-white md:mx-0">
-              <CardHeader className="items-center gap-0 px-5 pb-0 pt-6 text-center sm:px-7 sm:pt-8">
+            {/* بطاقة إدخال الرمز: h1 الصفحة يبقى ظاهراً في كل المقاسات */}
+            <Card className="auth-card animate-pop mx-auto w-full max-w-md justify-self-center gap-0 rounded-3xl py-0 text-white lg:mx-0">
+              <CardHeader className="items-center gap-0 px-4 pb-0 pt-4 text-center sm:px-7 sm:pt-5">
                 {brand.logoUrl ? (
                   <img
                     src={brand.logoUrl}
                     alt={tr("شعار المجمع")}
-                    className="size-14 rounded-2xl border border-white/15 bg-white object-contain p-1 shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2"
+                    className="size-11 rounded-xl border border-white/15 bg-white object-contain p-1 shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2 sm:size-12"
                   />
                 ) : (
-                  <span className="auth-mark flex size-14 items-center justify-center rounded-2xl motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2">
-                    <BookOpen className="size-7" aria-hidden />
+                  <span className="auth-mark flex size-11 items-center justify-center rounded-xl motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2 sm:size-12">
+                    <BookOpen className="size-5 sm:size-6" aria-hidden />
                   </span>
                 )}
-                <h2 className="mt-4 font-display text-xl font-bold text-white sm:text-2xl">{tr("بوابة أولياء الأمور")}</h2>
-                <div aria-hidden className="auth-khat mx-auto mt-2 w-28" />
-                <p className="mt-2 text-sm leading-relaxed text-white/70">
+                <h1 id="portal-title" className="mt-2 font-display text-lg font-bold text-white sm:text-xl">{tr("بوابة أولياء الأمور")}</h1>
+                <div aria-hidden className="auth-khat mx-auto mt-1.5 w-24" />
+                <p className="mt-1 text-xs leading-relaxed text-white/70 sm:text-sm">
                   {brand.organizationName ? `${brand.organizationName} — ` : ''}{brand.academicYear ? tr("العام {v0} — ", { v0: brand.academicYear }) : ''}
                   {brand.welcomeText || tr('ادخل برمز الدخول الذي سلمته لك الإدارة')}
                 </p>
               </CardHeader>
-              <CardContent className="px-5 pb-6 pt-5 sm:px-7 sm:pb-7">
-                <form onSubmit={login} className="space-y-4" aria-label={tr("دخول بوابة ولي الأمر")}>
-                  <div className="space-y-1.5">
+              <CardContent className="px-4 pb-3 pt-3 sm:px-7 sm:pb-4 sm:pt-4">
+                <form onSubmit={login} className="space-y-2.5" aria-label={tr("دخول بوابة ولي الأمر")}>
+                  <div className="space-y-1">
                     <Label htmlFor="token" className="text-white/80">{tr("رمز الدخول")}</Label>
                     <Input id="token" value={token} onChange={(e) => setToken(e.target.value)} required
                       dir="ltr" className="text-center font-mono tracking-wider text-[13px] placeholder:text-xs sm:text-sm" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
                   </div>
                   {error ? (
-                    <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{error}</p>
+                    <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs text-destructive sm:text-sm">{error}</p>
                   ) : null}
                   <Button type="submit" className="auth-submit w-full rounded-full" disabled={busy} aria-busy={busy}>
                     <span className="flex-1 text-center text-[15px] font-bold">{tr("دخول")}</span>
-                    <span aria-hidden className="auth-submit-ico flex size-10 shrink-0 items-center justify-center rounded-full">
+                    <span aria-hidden className="auth-submit-ico flex size-9 shrink-0 items-center justify-center rounded-full">
                       {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
                     </span>
                   </Button>
                 </form>
-                <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs leading-relaxed text-white/65">{tr("الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.")}</p>
+                <a href="#/" className="auth-btn-glass mt-3 flex min-h-10 items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85 lg:hidden">{tr("دخول الموظفين")}<ArrowLeft className="size-3.5" aria-hidden />
+                </a>
+                <p className="mt-3 border-t border-white/10 pt-3 text-center text-xs leading-relaxed text-white/65">{tr("الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.")}</p>
                 <p className="mt-2 text-center text-xs text-white/70">
                   <a href="/privacy" className="underline underline-offset-4 hover:text-white">{tr("سياسة الخصوصية")}</a>
                   <span aria-hidden> · </span>
