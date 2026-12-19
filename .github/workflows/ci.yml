@@ -23,7 +23,7 @@ jobs:
       APP_SECRET: ci-build-secret-only-not-for-runtime-32chars!!
       ADMIN_PASSWORD: Admin#12345  # حساب اختبار CI فقط — قاعدة الخدمة مؤقتة وتُحذف بعد المهمة
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile   # postinstall يولّد عميل Prisma تلقائيًا
       - run: bunx prisma migrate deploy
