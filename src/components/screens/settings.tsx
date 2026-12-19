@@ -14,10 +14,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { FIELD_TYPE_LABELS } from '@/lib/format';
+import { useLang } from '@/lib/i18n';
 import { BRAND_THEMES, applyBrandTheme, useAuthStore } from '@/lib/store';
 import { useAction, CANCELLED } from '@/lib/hooks';
 import { invalidateOrg } from '@/lib/cache';
-import { Eye, RotateCcw, Save, Plus, Check, ImageUp, Undo2 } from 'lucide-react';
+import { Eye, RotateCcw, Save, Plus, Check, ImageUp, Undo2, Pencil } from 'lucide-react';
 
 type Rule = { min?: number; max?: number; oneOf?: readonly string[] };
 type ExportColumns = Record<'students' | 'teachers' | 'sessions' | 'attendance', { key: string; label: string }[]>;
@@ -59,6 +60,7 @@ const OPTION_LABELS: Record<string, Record<string, string>> = {
 };
 
 export function SettingsScreen() {
+  const { dir } = useLang();
   const { dropdowns } = useDropdowns();
   const qc = useQueryClient();
   const { confirm, element } = useConfirm();
@@ -131,7 +133,7 @@ export function SettingsScreen() {
         subtitle="القيم الفعالة = الافتراضي ← العام ← استثناء المجمع"
         actions={
           <select value={complexId} onChange={(e) => { setComplexId(e.target.value); clearDraft(); }}
-            className="rounded-md border border-input bg-background px-2 py-2 text-sm max-w-48" aria-label="نطاق الإعدادات">
+            className="h-10 rounded-md border border-input bg-background px-2.5 text-sm w-full sm:w-auto sm:max-w-48" aria-label="نطاق الإعدادات">
             <option value="">عام (كل المجمعات)</option>
             {dropdowns?.complexes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -144,8 +146,8 @@ export function SettingsScreen() {
         </p>
       ) : null}
 
-      <Tabs value={tab} onValueChange={(v) => { setTab(v); clearDraft(); }}>
-        <TabsList className="flex-wrap">
+      <Tabs dir={dir} value={tab} onValueChange={(v) => { setTab(v); clearDraft(); }}>
+        <TabsList>
           {sections.data?.map((s) => (
             <TabsTrigger key={s.key} value={s.key}>
               {s.label}
@@ -228,7 +230,7 @@ function SettingInput({ name, value, rule, isDefault, disabled, onChange }: {
   const hint = rule && rule.min != null ? `من ${rule.min} إلى ${rule.max}` : '';
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
+      <div className="min-w-0">
         <Label htmlFor={`st-${name}`}>{label}</Label>
         {!isDefault ? <span className="text-xs text-warn-ink ms-2">استثناء (يخالف الافتراضي)</span> : null}
         {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
@@ -237,11 +239,11 @@ function SettingInput({ name, value, rule, isDefault, disabled, onChange }: {
         <Switch id={`st-${name}`} checked={value as boolean} onCheckedChange={onChange} disabled={disabled} aria-label={label} />
       ) : options ? (
         <select id={`st-${name}`} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-56 rounded-md border border-input bg-background px-3 text-sm" aria-label={label}>
+          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-56" aria-label={label}>
           {options.map((o) => <option key={o} value={o}>{OPTION_LABELS[name]?.[o] ?? o}</option>)}
         </select>
       ) : (
-        <Input id={`st-${name}`} className="w-56" type={isNum ? 'number' : 'text'} dir={isNum ? 'ltr' : undefined}
+        <Input id={`st-${name}`} className="w-full sm:w-56" type={isNum ? 'number' : 'text'} dir={isNum ? 'ltr' : undefined}
           min={rule?.min} max={rule?.max} step={isNum ? 1 : undefined} maxLength={isNum ? undefined : 500} disabled={disabled}
           value={isNum ? numText : String(value)}
           onChange={(e) => {
@@ -414,7 +416,7 @@ function IdentitySection({ section, value, onChange, onSaved, scopeComplexId }: 
         {BRAND_THEMES.map((t) => (
           <button key={t.key} type="button" role="radio" aria-checked={current === t.key} disabled={!identityAllowed}
             onClick={() => pick(t.key)}
-            className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors disabled:opacity-60 ${
+            className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors disabled:opacity-60 ${
               current === t.key ? 'border-brand bg-brand-softer font-semibold' : 'border-border bg-background hover:border-brand-border'}`}>
             <span className="size-4 rounded-full border" style={{ backgroundColor: t.swatch }} aria-hidden />
             {t.label}
@@ -425,7 +427,7 @@ function IdentitySection({ section, value, onChange, onSaved, scopeComplexId }: 
       <div className="border-t pt-4 space-y-3">
         <Label>شعار المجمع</Label>
         <p className="text-xs text-muted-foreground -mt-2">يظهر في الشريط العلوي وشاشة الدخول وصفحة الشهادات بعد الحفظ. صورة مربعة بخلفية شفافة تعطي أفضل نتيجة — الصور الكبيرة تُضغط تلقائياً إلى 256px.</p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {currentLogo ? (
             <img src={currentLogo} alt="شعار المجمع" className="size-14 rounded-lg border bg-white object-contain p-1" />
           ) : (
@@ -455,7 +457,7 @@ function IdentitySection({ section, value, onChange, onSaved, scopeComplexId }: 
             <Label htmlFor="id-print-font">خط الطباعة</Label>
             <select id="id-print-font" value={currentPrintFont} disabled={!identityAllowed}
               onChange={(e) => onChange({ ...value, printFont: e.target.value })}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" aria-label="خط الطباعة الرسمي">
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" aria-label="خط الطباعة الرسمي">
               <option value="hazm">خط المنصة (حزم)</option>
               <option value="amiri">رسمي (أميري)</option>
               <option value="sans">حديث بلا زخرفة</option>
@@ -466,7 +468,7 @@ function IdentitySection({ section, value, onChange, onSaved, scopeComplexId }: 
             <div className="flex items-center gap-2">
               <input id="id-print-accent" type="color" value={currentPrintAccent || PRINT_ACCENT_FALLBACK} disabled={!identityAllowed}
                 onChange={(e) => onChange({ ...value, printAccent: e.target.value })}
-                className="h-9 w-14 cursor-pointer rounded-md border border-input bg-background p-1" aria-label="لون الطباعة الرسمي" />
+                className="h-10 w-14 cursor-pointer rounded-md border border-input bg-background p-1" aria-label="لون الطباعة الرسمي" />
               {currentPrintAccent ? (
                 <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...value, printAccent: '' })} disabled={!identityAllowed}>
                   إزالة
@@ -518,8 +520,21 @@ function FieldsConfigSection({ data, complexId, reload, canEdit }: {
       ) : null}
       <ul className="divide-y">
         {rows.map((f) => (
-          <li key={`${f.id}-${f.complexId ?? 'g'}`} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <li
+            key={`${f.id}-${f.complexId ?? 'g'}`}
+            className={`px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${canEdit ? 'cursor-pointer transition-colors hover:bg-muted/40 focus-visible:bg-muted/50' : ''}`}
+            onClick={(e) => {
+              if (!canEdit || (e.target as HTMLElement).closest('button')) return;
+              setEditing(f);
+            }}
+            onKeyDown={(e) => {
+              if (!canEdit || e.target !== e.currentTarget) return;
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(f); }
+            }}
+            tabIndex={canEdit ? 0 : undefined}
+            title={canEdit ? 'انقر لتعديل الحقل' : undefined}
+          >
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{f.label} <span className="font-mono text-xs text-muted-foreground" dir="ltr">({f.fieldKey})</span></p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {FIELD_TARGET_LABELS[f.target]} · {FIELD_TYPE_LABELS[f.fieldType]}
@@ -529,7 +544,9 @@ function FieldsConfigSection({ data, complexId, reload, canEdit }: {
                 {f.options?.length ? ` · خيارات: ${f.options.join('، ')}` : ''}
               </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(f)} disabled={!canEdit}>تعديل</Button>
+            <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditing(f)} disabled={!canEdit}>
+              <Pencil className="size-3.5" aria-hidden /> تعديل
+            </Button>
           </li>
         ))}
         {rows.length === 0 ? <li className="px-4 py-6 text-sm text-muted-foreground">لا توجد حقول مخصصة — الحقول الافتراضية تعمل عند غياب التخصيص.</li> : null}
@@ -576,7 +593,7 @@ function FieldFormDialog({ open, value, complexId, onClose, onSaved }: {
       <DialogContent dir="rtl" className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{value ? 'تعديل حقل مخصص' : 'حقل مخصص جديد'}</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.run(); }}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SelectField id="f-target" label="الهدف" value={form.target}
               onChange={(v) => setForm({ ...form, target: v })}>
               <option value="STUDENT">الطلاب</option>
@@ -591,7 +608,7 @@ function FieldFormDialog({ open, value, complexId, onClose, onSaved }: {
             <Label htmlFor="f-label">التسمية العربية</Label>
             <Input id="f-label" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required maxLength={80} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SelectField id="f-type" label="نوع الحقل" value={form.fieldType}
               onChange={(v) => setForm({ ...form, fieldType: v })}>
               {Object.entries(FIELD_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -607,12 +624,12 @@ function FieldFormDialog({ open, value, complexId, onClose, onSaved }: {
               <Input id="f-options" value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} required />
             </div>
           ) : null}
-          <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 text-sm" htmlFor="f-required">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <label className="flex min-h-10 items-center gap-2 text-sm" htmlFor="f-required">
               <input id="f-required" type="checkbox" className="size-4" checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} />
               مطلوب
             </label>
-            <label className="flex items-center gap-2 text-sm" htmlFor="f-visible">
+            <label className="flex min-h-10 items-center gap-2 text-sm" htmlFor="f-visible">
               <input id="f-visible" type="checkbox" className="size-4" checked={form.visible} onChange={(e) => setForm({ ...form, visible: e.target.checked })} />
               ظاهر
             </label>

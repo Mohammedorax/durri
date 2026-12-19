@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLang } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { Download, FileUp, Loader2 } from 'lucide-react';
 import { ExportButtons } from './reports';
@@ -25,6 +26,7 @@ interface CommitResult { total: number; created: number; skippedDuplicates: numb
 const STATUS_LABELS: Record<string, string> = { VALID: 'صالح', DUPLICATE: 'مكرر', REJECTED: 'مرفوض' };
 
 export function DataScreen() {
+  const { dir } = useLang();
   const qc = useQueryClient();
   const [entity, setEntity] = useState('students');
   const [csv, setCsv] = useState('');
@@ -107,7 +109,7 @@ export function DataScreen() {
   return (
     <div>
       <PageHeader title="الاستيراد والتصدير" subtitle="استيراد CSV مع معاينة قبل الكتابة، وتصدير من قاعدة البيانات حسب النطاق" />
-      <Tabs defaultValue="import">
+      <Tabs dir={dir} defaultValue="import">
         <TabsList>
           <TabsTrigger value="import"><FileUp className="size-4 ms-1" aria-hidden /> الاستيراد</TabsTrigger>
           <TabsTrigger value="export"><Download className="size-4 ms-1" aria-hidden /> التصدير</TabsTrigger>
@@ -115,18 +117,18 @@ export function DataScreen() {
 
         <TabsContent value="import">
           <div className="glass rounded-lg border p-4 space-y-4 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="space-y-1">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-full space-y-1 sm:w-auto">
                 <Label htmlFor="imp-entity">نوع البيانات</Label>
                 <select id="imp-entity" value={entity} onChange={(e) => { setEntity(e.target.value); setPreview(null); setReport(null); }}
-                  className="rounded-md border border-input bg-background px-3 py-2 text-sm" aria-label="نوع البيانات">
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-auto" aria-label="نوع البيانات">
                   <option value="students">الطلاب</option>
                   <option value="teachers">المعلمون</option>
                 </select>
               </div>
-              <div className="space-y-1">
+              <div className="w-full space-y-1 sm:w-60">
                 <Label htmlFor="imp-file">ملف CSV</Label>
-                <Input id="imp-file" type="file" accept=".csv,text/csv" className="w-64"
+                <Input id="imp-file" type="file" accept=".csv,text/csv" className="w-full"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFileName(f.name); previewMut.mutate(f); } }} />
               </div>
               <Button variant="ghost" onClick={exportTemplate}>تنزيل قالب</Button>
@@ -145,7 +147,7 @@ export function DataScreen() {
 
             {preview ? (
               <div className="space-y-3 border-t pt-4">
-                <div className="grid grid-cols-4 gap-2 text-center text-sm">
+                <div className="grid grid-cols-2 gap-2 text-center text-sm sm:grid-cols-4">
                   <div className="rounded border bg-brand-softer border-brand-border px-2 py-2"><p className="font-bold text-brand-strong">{preview.valid}</p><p className="text-xs text-brand">صالح</p></div>
                   <div className="rounded border bg-warn-soft border-warn-line px-2 py-2"><p className="font-bold text-warn-ink">{preview.duplicates}</p><p className="text-xs text-warn-ink">مكرر (تجاوز)</p></div>
                   <div className="rounded border bg-danger-soft border-danger-line px-2 py-2"><p className="font-bold text-danger-ink">{preview.rejected}</p><p className="text-xs text-danger-ink">مرفوض</p></div>

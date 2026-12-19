@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLang } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useAuthStore } from '@/lib/store';
@@ -22,6 +23,7 @@ interface Mosque { id: string; name: string; complexId: string; complexName: str
 const PAGE_SIZE = 20;
 
 export function OrgScreen() {
+  const { dir } = useLang();
   const canManage = useCan('complexes:manage');
   const canManageMosques = useCan('mosques:manage');
   const globalScope = useAuthStore((s) => s.session?.scope.scopeType === 'global');
@@ -29,7 +31,7 @@ export function OrgScreen() {
   return (
     <div>
       <PageHeader title="الهيكل التنظيمي" subtitle="إدارة المجمعات والمساجد المرتبطة بها" />
-      <Tabs defaultValue="mosques">
+      <Tabs dir={dir} defaultValue="mosques">
         <TabsList>
           <TabsTrigger value="mosques">المساجد</TabsTrigger>
           {globalScope ? <TabsTrigger value="complexes">المجمعات</TabsTrigger> : null}

@@ -2,7 +2,7 @@
 
 // شاشة التقارير: تقدم الطلاب + تقرير الحضور + توزيع التقييمات + تصدير
 import { useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { useDebounced, useUrlState } from '@/lib/hooks';
 import { useDropdowns } from '@/lib/use-dropdowns';
@@ -11,8 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GRADE_LABELS, dateAr } from '@/lib/format';
+import { useLang } from '@/lib/i18n';
+import { hasPermission } from '@/lib/permissions';
 import { useAuthStore, BRAND_THEMES } from '@/lib/store';
-import { Download, Printer } from 'lucide-react';
+import { StudentDetailSheet, type StudentDetail } from '@/components/screens/student-detail';
+import { StudentFormDialog, type StudentRow } from '@/components/screens/students';
+import { toast } from 'sonner';
+import { Download, Loader2, Pencil, Printer } from 'lucide-react';
 
 const PAGE_SIZE = 20;
 
@@ -64,7 +69,9 @@ tr:nth-child(even) td{background:var(--paper-zebra)}
 }
 
 export function ReportsScreen() {
+  const { dir } = useLang();
   const { dropdowns } = useDropdowns();
+  const qc = useQueryClient();
   // صفحة تقرير التقدم في رابط الشاشة: تعمل مع pager وتصلح مع الرابط المشترك
   const [url, setUrl] = useUrlState({ page: '1' });
   const page = Math.max(1, Number(url.page) || 1);
@@ -72,6 +79,10 @@ export function ReportsScreen() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [tab, setTab] = useState('students');
+  // النقر على صف طالب يعرض بياناته كاملة، وقلم الصف يفتح نموذج التعديل
+  const [viewingStudentId, setViewingStudentId] = useState<string | null>(null);
+  const [editingStudent, setEditingStudent] = useState<StudentRow | null>(null);
+  const [editLoadingId, setEditLoadingId] = useState<string | null>(null);
   // التواريخ متأخرة 300ms: كل ضغطة لا تضرب الخادم
   const debouncedFrom = useDebounced(from);
   const debouncedTo = useDebounced(to);
@@ -129,11 +140,56 @@ export function ReportsScreen() {
     placeholderData: keepPreviousData,
   });
 
+  const canEditStudents = hasPermission(session?.permissions ?? [], 'students:manage');
+  const invalidateReports = () => {
+    qc.invalidateQueries({ queryKey: ['report-students'] });
+    qc.invalidateQueries({ queryKey: ['report-attendance'] });
+    qc.invalidateQueries({ queryKey: ['report-grades'] });
+    qc.invalidateQueries({ queryKey: ['student-detail'] });
+  };
+  const openEditStudent = async (studentId: string) => {
+    if (editLoadingId) return;
+    setEditLoadingId(studentId);
+    try {
+      // النموذج يحتاج الصف كاملاً (المسجد/الحلقة/المستوى) — يُجلب من ملف الطالب الموحد
+      const d = await api<StudentDetail>(`/api/students/${studentId}`);
+      setEditingStudent({
+        id: d.id, name: d.name, studentCode: d.studentCode, gender: d.gender, birthDate: d.birthDate,
+        mosqueName: d.mosqueName, halaqahName: d.halaqahName, halaqahColor: d.halaqahColor,
+        levelName: d.levelName, notes: d.notes, archivedAt: d.archivedAt, customFields: d.customFields,
+        mosqueId: d.mosqueId, halaqahId: d.halaqahId, levelId: d.levelId, complexId: d.complexId ?? '',
+      });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setEditLoadingId(null);
+    }
+  };
+
   const studentColumns: Column<StudentProgressRow>[] = [
-    { key: 'name', label: 'الطالب', render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: 'name', label: 'الطالب', render: (r) => (
+      <span className="flex items-center gap-1.5">
+        <span className="font-medium">{r.name}</span>
+        {canEditStudents ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 p-1"
+            onClick={(e) => { e.stopPropagation(); openEditStudent(r.studentId); }}
+            disabled={editLoadingId === r.studentId}
+            aria-label={`تعديل بيانات ${r.name}`}
+            title="تعديل بيانات الطالب"
+          >
+            {editLoadingId === r.studentId
+              ? <Loader2 className="size-4 animate-spin" aria-hidden />
+              : <Pencil className="size-4" aria-hidden />}
+          </Button>
+        ) : null}
+      </span>
+    ) },
     { key: 'studentCode', label: 'الرقم', className: 'font-mono', render: (r) => <span dir="ltr">{r.studentCode}</span> },
-    { key: 'halaqahName', label: 'الحلقة', render: (r) => r.halaqahName ?? '—' },
-    { key: 'levelName', label: 'المستوى', render: (r) => r.levelName ?? '—' },
+    { key: 'halaqahName', label: 'الحلقة', className: 'hidden lg:table-cell', render: (r) => r.halaqahName ?? '—' },
+    { key: 'levelName', label: 'المستوى', className: 'hidden lg:table-cell', render: (r) => r.levelName ?? '—' },
     { key: 'sessionsCount', label: 'الجلسات' },
     { key: 'ayahsSum', label: 'مجموع الآيات' },
     { key: 'mistakesSum', label: 'الأخطاء' },
@@ -166,7 +222,7 @@ export function ReportsScreen() {
             {/* قائمة الحلقات تخص تبويب تقدم الطلاب فقط: تقارير الحضور والتقييمات تُحسب خادمياً لكل الحلقات ولا تقبل halaqahId */}
             {tab === 'students' ? (
               <select value={halaqahId} onChange={(e) => { setHalaqahId(e.target.value); setUrl({ page: '1' }); }}
-                className="rounded-md border border-input bg-background px-2 py-2 text-sm max-w-40" aria-label="الحلقة">
+                className="h-10 rounded-md border border-input bg-background px-2.5 text-sm max-w-40" aria-label="الحلقة">
                 <option value="">كل الحلقات</option>
                 {dropdowns?.halaqat.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
               </select>
@@ -174,7 +230,7 @@ export function ReportsScreen() {
           </div>
         }
       />
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs dir={dir} value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="students">تقدم الطلاب</TabsTrigger>
           <TabsTrigger value="attendance">الحضور</TabsTrigger>
@@ -190,6 +246,8 @@ export function ReportsScreen() {
             error={students.error as Error | null}
             onRetry={() => students.refetch()}
             emptyMessage="لا توجد بيانات في الفترة المحددة"
+            onRowClick={(r) => setViewingStudentId(r.studentId)}
+            rowTitle={(r) => `عرض بيانات ${r.name}`}
           />
         </TabsContent>
         <TabsContent value="attendance">
@@ -222,6 +280,18 @@ export function ReportsScreen() {
           </div>
         </TabsContent>
       </Tabs>
+      <StudentDetailSheet
+        studentId={viewingStudentId}
+        onClose={() => setViewingStudentId(null)}
+        onEdit={canEditStudents ? (d) => { setViewingStudentId(null); openEditStudent(d.id); } : undefined}
+      />
+      <StudentFormDialog
+        open={!!editingStudent}
+        student={editingStudent}
+        dropdowns={dropdowns}
+        onClose={() => setEditingStudent(null)}
+        onSaved={invalidateReports}
+      />
     </div>
   );
 }

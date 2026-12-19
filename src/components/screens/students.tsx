@@ -19,7 +19,7 @@ import { hasPermission } from '@/lib/permissions';
 import { useAuthStore } from '@/lib/store';
 import { dateAr } from '@/lib/format';
 
-interface StudentRow {
+export interface StudentRow {
   id: string; name: string; studentCode: string; gender: string | null; birthDate: string | null;
   mosqueName: string; halaqahName: string | null; halaqahColor: string | null; levelName: string | null; notes: string | null;
   archivedAt: string | null; customFields: Record<string, unknown> | null;
@@ -155,9 +155,9 @@ export function StudentsScreen() {
   );
 }
 
-type Dropdowns = ReturnType<typeof useDropdowns>['dropdowns'];
+export type Dropdowns = ReturnType<typeof useDropdowns>['dropdowns'];
 
-function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }: {
+export function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }: {
   open: boolean;
   student: StudentRow | null;
   dropdowns: Dropdowns;
@@ -213,7 +213,7 @@ function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }: {
             <Label htmlFor="s-name">الاسم</Label>
             <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SelectField id="s-mosque" label={`المسجد ${student ? '(ثابت — عبر النقل)' : ''}`} value={mosqueId}
               onChange={(v) => { setMosqueId(v); setHalaqahId(''); }} required={!student} disabled={!!student}>
               <option value="">اختر المسجد</option>
@@ -224,7 +224,7 @@ function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }: {
               {filteredHalaqat.map((h) => <option key={h.id} value={h.id}>{h.name}{h.capacity ? ` (${h.capacity})` : ''}</option>)}
             </SelectField>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SelectField id="s-level" label="المستوى" value={levelId} onChange={setLevelId}>
               <option value="">بدون مستوى</option>
               {dropdowns?.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -256,7 +256,7 @@ function StudentFormDialog({ open, student, dropdowns, onClose, onSaved }: {
                 إنشاء حساب دخول للطالب
               </label>
               {withAccount ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="s-username">اسم المستخدم (إنجليزي)</Label>
                     <Input id="s-username" dir="ltr" className="text-left" value={username} onChange={(e) => setUsername(e.target.value)} required={withAccount} />

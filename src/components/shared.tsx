@@ -20,7 +20,7 @@ export interface Column<T> {
 }
 
 export function DataTable<T>({
-  columns, rows, total, page, pageSize, onPage, sort, order, onSort, loading, error, onRetry, emptyMessage, toolbar,
+  columns, rows, total, page, pageSize, onPage, sort, order, onSort, loading, error, onRetry, emptyMessage, toolbar, onRowClick, rowTitle,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -36,6 +36,9 @@ export function DataTable<T>({
   onRetry?: () => void;
   emptyMessage?: string;
   toolbar?: ReactNode;
+  /** عند تمريره يصبح الصف كاملاً قابلاً للنقر/التفعيل بلوحة المفاتيح لعرض التفاصيل */
+  onRowClick?: (row: T) => void;
+  rowTitle?: (row: T) => string;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (error) {
@@ -58,12 +61,12 @@ export function DataTable<T>({
         </div>
       ) : null}
       <div className="rounded-lg border bg-card overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="[scrollbar-width:thin]">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
                 {columns.map((c) => (
-                  <TableHead key={c.key} className={`text-right whitespace-nowrap ${c.className ?? ''}`}>
+                  <TableHead key={c.key} className={`text-start whitespace-nowrap ${c.className ?? ''}`}>
                     {c.sortable && onSort ? (
                       <button
                         type="button"
@@ -99,9 +102,20 @@ export function DataTable<T>({
                 </TableRow>
               ) : (
                 rows.map((row, i) => (
-                  <TableRow key={String((row as Record<string, unknown>).id ?? i)}>
+                  <TableRow
+                    key={String((row as Record<string, unknown>).id ?? i)}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onKeyDown={onRowClick ? (e) => {
+                      // لا يلتقط Enter/Space الصادر من زر داخل الصف (مثل قلم التعديل)
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row); }
+                    } : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    title={onRowClick && rowTitle ? rowTitle(row) : undefined}
+                    className={onRowClick ? 'cursor-pointer focus-visible:bg-muted/60' : undefined}
+                  >
                     {columns.map((c) => (
-                      <TableCell key={c.key} className={`text-right align-middle ${c.className ?? ''}`}>
+                      <TableCell key={c.key} className={`text-start align-middle ${c.className ?? ''}`}>
                         {c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? '—')}
                       </TableCell>
                     ))}
@@ -111,15 +125,15 @@ export function DataTable<T>({
             </TableBody>
           </Table>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
           <span>الإجمالي: {total}</span>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="size-10 p-1" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="الصفحة السابقة">
-              <ChevronRight className="size-4" />
+              <ChevronLeft className="size-4 rtl:rotate-180" />
             </Button>
             <span className="px-2">صفحة {page} من {pages}</span>
             <Button variant="outline" size="icon" className="size-10 p-1" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="الصفحة التالية">
-              <ChevronLeft className="size-4" />
+              <ChevronRight className="size-4 rtl:rotate-180" />
             </Button>
           </div>
         </div>
@@ -319,7 +333,7 @@ export function SelectField({
         required={required}
         disabled={disabled}
         dir={dir}
-        className={`w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50 ${className ?? ''}`}
+        className={`h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50 ${className ?? ''}`}
       >
         {children}
       </select>

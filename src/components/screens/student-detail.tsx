@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ColorDot } from '@/components/shared';
 import { ATTENDANCE_LABELS, GRADE_LABELS, PLAN_STATUS_LABELS, SESSION_TYPE_LABELS, STUDENT_PLAN_STATUS_LABELS, dateAr, surahName } from '@/lib/format';
-import { Eye, Printer } from 'lucide-react';
+import { Eye, Pencil, Printer } from 'lucide-react';
 
-interface StudentDetail {
+export interface StudentDetail {
   id: string; name: string; studentCode: string; gender: string | null; birthDate: string | null;
   notes: string | null; customFields: Record<string, unknown> | null; archivedAt: string | null;
-  mosqueName: string; halaqahName: string | null; halaqahColor: string | null; levelName: string | null; accountUsername: string | null;
-  complexId: string | null;
+  mosqueId: string; halaqahId: string | null; levelId: string | null;
+  mosqueName: string; halaqahName: string | null; halaqahColor: string | null; levelName: string | null;
+  accountUsername: string | null; complexId: string | null;
   guardians: { name: string; phone: string | null; relation: string | null }[];
   counts: {
     sessions: number;
@@ -43,7 +44,9 @@ const TABS = [
   { key: 'plans', label: 'الخطط' },
 ] as const;
 
-export function StudentDetailSheet({ studentId, onClose }: { studentId: string | null; onClose: () => void }) {
+export function StudentDetailSheet({ studentId, onClose, onEdit }: {
+  studentId: string | null; onClose: () => void; onEdit?: (d: StudentDetail) => void;
+}) {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('overview');
 
   const detail = useQuery({
@@ -55,8 +58,13 @@ export function StudentDetailSheet({ studentId, onClose }: { studentId: string |
   return (
     <Sheet open={!!studentId} onOpenChange={(v) => { if (!v) onClose(); }}>
       <SheetContent dir="rtl" side="left" className="w-full sm:max-w-xl overflow-y-auto">
-        <SheetHeader className="text-right">
-          <SheetTitle>{detail.data ? `${detail.data.name} — ${detail.data.studentCode}` : 'تفاصيل الطالب'}</SheetTitle>
+        <SheetHeader className="flex flex-row items-center justify-between gap-3 pe-16 text-start">
+          <SheetTitle className="min-w-0">{detail.data ? `${detail.data.name} — ${detail.data.studentCode}` : 'تفاصيل الطالب'}</SheetTitle>
+          {detail.data && onEdit ? (
+            <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => onEdit(detail.data as StudentDetail)}>
+              <Pencil className="size-4" aria-hidden /> تعديل
+            </Button>
+          ) : null}
         </SheetHeader>
         {detail.isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : null}
         {detail.error ? (
