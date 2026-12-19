@@ -73,6 +73,6 @@
 - `tsc --noEmit`: بلا أخطاء.
 - `next build`: ناجح.
 - `bun test`: **90/90 اختباراً ناجحاً** (86 سابقة + 4 انحدارات جديدة) على قاعدة بيانات نظيفة بعد `prisma migrate deploy` + `bootstrap-admin` + `seed-demo`، وخادم الإنتاج المبني.
-- CI على GitHub: يشغّل خطوة `bunx tla "verification/*.tla.ts" -noTE` ضمن البوابات؛ النتيجة تُعرض في تبويب Actions.
+- CI على GitHub: نجح التشغيل [50431211061](https://github.com/Mohammedorax/durri/actions/runs/50431211061) (1د34ث) — كل الخطوات خضراء بما فيها `bunx tla "verification/*.tla.ts" -noTE` و`bun test` (90 اختباراً).
 
 التقرير المرئي: [`docs/verification/report.html`](verification/report.html).
