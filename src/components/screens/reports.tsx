@@ -238,7 +238,7 @@ export function ReportsScreen() {
         subtitle={tr("كل التقارير محسوبة من قاعدة البيانات داخل نطاقك")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={printCurrent} aria-label={tr("طباعة التقرير الحالي")}>
+            <Button variant="outline" size="sm" onClick={printCurrent}>
               <Printer className="size-4" aria-hidden />{' '}{tr("طباعة التقرير")}</Button>
             <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label={tr("من تاريخ")} />
             <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setUrl({ page: '1' }); }} className="w-36" aria-label={tr("إلى تاريخ")} />

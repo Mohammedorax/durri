@@ -13,6 +13,14 @@ const ROLE_LABELS: Record<Role, string> = {
   STUDENT: 'طالب',
   GUARDIAN: 'ولي أمر',
 };
+const ROLE_LABELS_EN: Record<Role, string> = {
+  ADMIN: 'System administrator',
+  COMPLEX_MANAGER: 'Complex manager',
+  MOSQUE_SUPERVISOR: 'Mosque supervisor',
+  TEACHER: 'Teacher',
+  STUDENT: 'Student',
+  GUARDIAN: 'Guardian',
+};
 
 const ROLES: Role[] = ['ADMIN', 'COMPLEX_MANAGER', 'MOSQUE_SUPERVISOR', 'TEACHER', 'STUDENT', 'GUARDIAN'];
 
@@ -24,7 +32,7 @@ export async function GET(req: NextRequest) {
     const loc = (s: string) => (en ? translateServerMessage(s, 'en') : s);
     return json({
       permissions: ALL_PERMISSIONS.map((p) => ({ ...p, group: loc(p.group), label: loc(p.label) })),
-      roles: ROLES.map((role) => ({ role, label: loc(ROLE_LABELS[role]), permissions: permissionsFor(role) })),
+      roles: ROLES.map((role) => ({ role, label: en ? ROLE_LABELS_EN[role] : ROLE_LABELS[role], permissions: permissionsFor(role) })),
     });
   });
 }
