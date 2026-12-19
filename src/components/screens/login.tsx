@@ -1,11 +1,11 @@
 'use client';
 
-// شاشة الدخول بنسق صفحة الهبوط نفسها: عمود قصة العلامة (خطّاطة، عنوان عملاق متوازن،
-// فقرة قيادية، مزايا بإيقاع طولي) + شريحة الدخول الزجاجية — تجاوب كامل من الجوال
-// إلى الشاشات العريضة عبر clamp وشبكة تنهار عند lg.
+// شاشة الدخول بروح صفحة الهبوط: بلاطة داكنة غامرة بحواف 2.5rem، توهّج ذهبي/زمردي وزخرفة
+// نجمية وكلمة خلفية، وعمود قصة العلامة (بطاقات زجاجية داكنة) + بطاقة دخول زجاجية داكنة،
+// مع الحفاظ على هوية المجمع (الشعار والاسم والعام الدراسي) ووضع المعاينة وكل الوظائف.
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordField } from '@/components/shared';
@@ -13,7 +13,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { applyBrandTheme, applyFavicon } from '@/lib/store';
 import { setOrgDefaultLang } from '@/lib/i18n';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { BookOpen, CalendarCheck, HeartHandshake, Loader2, NotebookPen, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarCheck, GraduationCap, HeartHandshake, Loader2, NotebookPen, ShieldCheck } from 'lucide-react';
 
 const FEATURES = [
   { icon: NotebookPen, label: 'جلسات تسميع وتصحيح', desc: 'توثيق التسميع والعلامات لحظة بلحظة' },
@@ -37,6 +37,11 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
   const [busy, setBusy] = useState(false);
   const [brand, setBrand] = useState<{ logoUrl?: string; organizationName?: string; academicYear?: string }>({});
 
+  // عند الدخول للصفحة: ابدأ من أعلىها دائماً (استعادة تمرير المتصفح قد تهبط بالمستخدم للأسفل)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
   // سمة الهوية الموحدة تطبق على شاشة الدخول قبل المصادقة، مع الشعار واسم المنظمة والأيقونة
   useEffect(() => {
     fetch('/api/identity')
@@ -53,6 +58,7 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     setBusy(true);
     try {
@@ -68,118 +74,176 @@ export function LoginScreen({ onDone, onPortal }: { onDone: () => void; onPortal
   const org = brand.organizationName;
 
   return (
-    // أرضية المخطوطة بمعالم ARIA صحيحة: main+h1 وحيد — قصة العلامة يمينًا والشريحة يسارًا
-    <main className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-brand-softer to-background pattern-soft">
-      {/* أجواء الهبوط: توهجان هادئان + كلمة مائية بخط العناوين — كلها خارج مسار التفاعل */}
-      <div aria-hidden className="pointer-events-none absolute -top-32 start-1/4 size-[34rem] rounded-full bg-brand/10 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute bottom-0 end-0 size-[28rem] rounded-full bg-brand/5 blur-3xl" />
-      <span aria-hidden className="pointer-events-none absolute -bottom-8 start-6 hidden font-display font-bold leading-none text-foreground/[0.045] select-none md:block text-[clamp(10rem,22vw,20rem)]">نُور</span>
-
-      <div className="absolute top-4 end-4 z-10">
-        <ThemeToggle />
-      </div>
-
-      <div className="relative mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-16 lg:px-10">
-        {/* ═══ عمود قصة العلامة: إيقاع نصي طولي بخط الهبوط ═══ */}
-        <div className="max-w-xl">
-          <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-brand">
-            <span aria-hidden className="text-[11px]">✦</span>
-            {brand.academicYear ? `العام الدراسي ${brand.academicYear} · ` : ''}دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم
-          </p>
-          <h1 className="mt-4 font-display font-bold leading-[1.28] [text-wrap:balance] text-[clamp(28px,2.2vw+18px,52px)]">
-            {org ? <>أهلًا بك في {org}</> : <>حلقات التحفيظ كاملة، من التسجيل إلى التقرير</>}
-          </h1>
-          <p className="mt-5 max-w-[52ch] text-[15px] leading-[1.9] font-light text-muted-foreground sm:text-[17px]">
-            سجّل الطلاب والحلقات والمعلمين، تابِع التسميع والحضور يومًا بيوم، وشارِك التقدّم
-            مع المشرفين وأولياء الأمور — منصة عربية واحدة بخطّ المخطوطة، للمجمعات ومساجد
-            الأحياء على حدّ سواء.
-          </p>
-
-          {/* المزايا بإيقاع طولي: رقاقة أيقونة + سطران نصيان، تباعد متدرج يحاكي قائمة الهبوط */}
-          <ul aria-label="أبرز مزايا المنصة" className="stagger mt-8 space-y-4 sm:mt-10">
-            {FEATURES.map((f) => (
-              <li key={f.label} className="flex items-start gap-3.5">
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-gradient-to-bl from-brand-soft to-brand-softer text-brand">
-                  <f.icon className="size-4" aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{f.label}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{f.desc}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mt-8 flex items-center gap-2 text-xs text-muted-foreground sm:mt-10">
-            <ShieldCheck className="size-4 text-brand" aria-hidden />
-            واجهة عربية أصيلة من اليمين إلى اليسار — بلا أي إعدادات لغوية
-          </p>
-          <a href="/landing.html" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand underline underline-offset-4 hover:text-brand-strong">
-            تعرّف على المنصة
-            <span aria-hidden>←</span>
-          </a>
-        </div>
-
-        {/* ═══ شريحة الدخول: زجاج الهوية بنفس نصف قطر بطاقات الهبوط ═══ */}
-        <Card className="w-full max-w-md justify-self-center animate-pop glass-sheen lg:justify-self-start">
-          <CardHeader className="text-center">
+    // معالم ARIA: main+h1 وحيد — قصة العلامة يمينًا وبطاقة الدخول يسارًا
+    <main dir="rtl" className="relative min-h-dvh overflow-x-clip bg-background px-3 pb-8 pt-20 sm:px-5 sm:pb-10 sm:pt-24 lg:px-8">
+      {/* شريط علوي عائم بروح شريط صفحة الهبوط: العلامة/المجمع + روابط + مبدّل المظهر */}
+      <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3">
+        <nav aria-label="التنقل" className="auth-nav dark pointer-events-auto flex max-w-full items-center gap-1 rounded-full p-1.5 text-white/85">
+          <a href="/landing.html" className="flex min-w-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-bold text-white" aria-label={org ? `دُرِّي — ${org}` : 'دُرِّي — الرئيسية'}>
             {brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="شعار المجمع" className="mx-auto mb-3 size-14 rounded-2xl border bg-white object-contain p-1 shadow-sm rotate-3 hover:rotate-0 transition-transform duration-300" />
+              <img src={brand.logoUrl} alt="" className="size-6 shrink-0 rounded-md border border-white/15 bg-white object-contain p-0.5" />
             ) : (
-              <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-bl from-brand to-brand-strong shadow-md shadow-brand/20 rotate-3 hover:rotate-0 transition-transform duration-300">
-                <BookOpen className="size-7 text-brand-contrast" aria-hidden />
-              </div>
+              <span aria-hidden className="auth-dot size-2.5 shrink-0 rounded-full" />
             )}
-            <CardTitle className="font-display text-xl font-bold">تسجيل دخول الموظفين</CardTitle>
-            <div className="khat mx-auto mt-1 w-28" aria-hidden />
-            <CardDescription className="mt-2">
-              {org ? `${org} — لوحة الإدارة والحلقات` : 'لوحة الإدارة والحلقات والمعلمين'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={submit} className="space-y-4" aria-label="نموذج تسجيل الدخول">
-              <div className="space-y-1.5">
-                <Label htmlFor="username">اسم المستخدم</Label>
-                <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username" required dir="ltr" className="text-left" placeholder="username" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="password">كلمة المرور</Label>
-                <PasswordField id="password" value={password} onChange={setPassword} required autoComplete="current-password" />
-              </div>
-              {error ? (
-                <p role="alert" className="text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">{error}</p>
+            <span className="max-w-[44vw] truncate sm:max-w-56">{org || 'دُرِّي'}</span>
+          </a>
+          <span aria-hidden className="hidden h-5 w-px bg-white/10 sm:block" />
+          <a href="/landing.html" className="hidden shrink-0 rounded-full px-3 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex">
+            عن المنصة
+          </a>
+          <button
+            type="button"
+            onClick={onPortal}
+            className="hidden shrink-0 rounded-full px-3 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
+          >
+            بوابة ولي الأمر
+          </button>
+          <ThemeToggle />
+        </nav>
+      </header>
+
+      {/* البلاطة الداكنة الغامرة */}
+      <section
+        aria-labelledby="login-title"
+        className="auth-slab dark relative isolate mx-auto w-full max-w-6xl overflow-hidden border border-white/10"
+      >
+        <div aria-hidden className="auth-glow pointer-events-none absolute inset-0" />
+        <div aria-hidden className="auth-stars pointer-events-none absolute inset-0" />
+        <span aria-hidden className="auth-bigword pointer-events-none absolute">اقرأ</span>
+
+        <div className="relative z-10 grid items-center gap-8 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-x-8 md:gap-y-0 md:px-8 md:py-10 lg:gap-x-14 lg:px-14 lg:py-10">
+          {/* ═══ عمود قصة العلامة (الجزء الأول): العنوان والمقدمة ═══ */}
+          <div className="min-w-0 md:col-start-1 md:row-start-1 md:self-end">
+            <p className="auth-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
+              <span aria-hidden className="text-[11px]">✦</span>
+              {brand.academicYear ? `العام الدراسي ${brand.academicYear} · ` : ''}منصة دُرِّي لإدارة مراكز تحفيظ القرآن الكريم
+            </p>
+            <h1 id="login-title" className="auth-display mt-4 font-display font-bold [text-wrap:balance]">
+              {org ? <>أهلًا بك في {org}</> : <>نظّم حلقات التحفيظ كاملة،<br className="hidden sm:block" /> من التسجيل إلى التقرير</>}
+            </h1>
+            <p className="auth-lead mt-5 max-w-[54ch]">
+              سجّل الطلاب والحلقات والمعلمين، تابِع التسميع والحضور يومًا بيوم، وشارِك التقدّم مع المشرفين وأولياء الأمور — كل ذلك من منصة عربية واحدة تخدم المجمعات ومساجد الأحياء على حدّ سواء.
+            </p>
+          </div>
+
+          {/* ═══ بطاقة الدخول الزجاجية الداكنة (تسبق المزايا على الجوال) ═══ */}
+          <Card className="auth-card animate-pop mx-auto w-full max-w-md justify-self-center gap-0 rounded-3xl py-0 text-white md:col-start-2 md:row-span-2 md:row-start-1 md:mx-0 md:self-center">
+            <CardHeader className="items-center gap-0 px-5 pb-0 pt-6 text-center sm:px-7 sm:pt-7">
+              {brand.logoUrl ? (
+                <img
+                  src={brand.logoUrl}
+                  alt="شعار المجمع"
+                  className="size-14 rounded-2xl border border-white/15 bg-white object-contain p-1 shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2"
+                />
+              ) : (
+                <span className="auth-mark flex size-14 items-center justify-center rounded-2xl motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2">
+                  <BookOpen className="size-7" aria-hidden />
+                </span>
+              )}
+              <h2 className="mt-4 font-display text-xl font-bold text-white sm:text-2xl">تسجيل دخول الموظفين</h2>
+              <div aria-hidden className="auth-khat mx-auto mt-2 w-28" />
+              <p className="mt-2 text-sm leading-relaxed text-white/70">
+                {org ? `${org} — لوحة الإدارة والحلقات` : 'لوحة الإدارة والحلقات والمعلمين'}
+              </p>
+            </CardHeader>
+            <CardContent className="px-5 pb-5 pt-4 sm:px-7 sm:pb-6 sm:pt-5">
+              <form onSubmit={submit} className="space-y-3.5" aria-label="نموذج تسجيل الدخول">
+                <div className="space-y-1.5">
+                  <Label htmlFor="username" className="text-white/80">اسم المستخدم</Label>
+                  <Input
+                    id="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
+                    required
+                    dir="ltr"
+                    className="text-left"
+                    placeholder="username"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="password" className="text-white/80">كلمة المرور</Label>
+                  <PasswordField id="password" value={password} onChange={setPassword} required autoComplete="current-password" />
+                </div>
+                {error ? (
+                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{error}</p>
+                ) : null}
+                <Button type="submit" className="auth-submit w-full rounded-full" disabled={busy} aria-busy={busy}>
+                  <span className="flex-1 text-center text-[15px] font-bold">تسجيل الدخول</span>
+                  <span aria-hidden className="auth-submit-ico flex size-10 shrink-0 items-center justify-center rounded-full">
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
+                  </span>
+                </Button>
+              </form>
+
+              {/* حسابات المعاينة: تُخفى افتراضياً ولا تظهر إلا بعلم NEXT_PUBLIC_DEMO_MODE=1 صراحة */}
+              {SHOW_DEMO ? (
+                <div aria-label="حسابات المعاينة" className="mt-3.5 rounded-2xl border border-dashed border-white/15 bg-white/[0.035] p-3">
+                  <p className="auth-accent mb-2 text-xs font-semibold">حسابات المعاينة — انقر حساباً لتعبئة النموذج</p>
+                  <div className="grid gap-1.5 lg:grid-cols-2">
+                    {DEMO_ACCOUNTS.map((a) => (
+                      <button
+                        key={a.username}
+                        type="button"
+                        onClick={() => { setUsername(a.username); setPassword(a.password); setError(null); }}
+                        className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-start text-xs transition-colors hover:border-white/20 hover:bg-white/[0.09] focus-visible:bg-white/[0.09]"
+                      >
+                        <span className="font-semibold text-white/90">{a.label}</span>
+                        <span className="font-mono text-[11px] text-white/70" dir="ltr">{a.username}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-white/65">
+                    كلمة المرور لكل الحسابات: <span dir="ltr" className="font-mono text-white/85">{DEMO_ACCOUNTS[0].password}</span>
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-white/55">مؤقتة للتجربة — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.</p>
+                </div>
               ) : null}
-              <Button type="submit" className="w-full rounded-full bg-brand hover:bg-brand-strong" disabled={busy}>
-                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                تسجيل الدخول
-              </Button>
-            </form>
-            {/* حسابات المعاينة: تُخفى افتراضياً ولا تظهر إلا بعلم NEXT_PUBLIC_DEMO_MODE=1 صراحة */}
-            {SHOW_DEMO ? (
-            <div aria-label="حسابات المعاينة" className="mt-4 rounded-xl border border-dashed border-brand/30 bg-brand-softer/40 p-3">
-              <p className="text-xs font-semibold text-brand-strong mb-2">حسابات المعاينة — انقر حساباً لتعبئة النموذج</p>
-              <div className="grid gap-1.5">
-                {DEMO_ACCOUNTS.map((a) => (
-                  <button key={a.username} type="button"
-                    onClick={() => { setUsername(a.username); setPassword(a.password); setError(null); }}
-                    className="flex h-10 w-full items-center justify-between gap-2 rounded-md bg-background px-2.5 text-xs hover:bg-muted transition-colors">
-                    <span className="font-semibold">{a.label}</span>
-                    <span className="font-mono text-muted-foreground" dir="ltr">{a.username} / {a.password}</span>
-                  </button>
-                ))}
+
+              <div className="mt-3.5 border-t border-white/10 pt-3.5 text-center">
+                <button
+                  type="button"
+                  onClick={onPortal}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full px-3 py-2.5 text-xs font-semibold text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
+                >
+                  <GraduationCap className="size-4 shrink-0" aria-hidden />
+                  هل أنت ولي أمر؟ ادخل من بوابة أولياء الأمور
+                </button>
               </div>
-              <p className="text-[11px] text-foreground/80 mt-2">كلمات مؤقتة للتجربة فقط — غيّرها من شاشة المستخدمين قبل التشغيل الفعلي.</p>
-            </div>
-            ) : null}
-            <div className="mt-4 text-center text-sm">
-              <button type="button" className="inline-block py-2.5 text-brand underline underline-offset-4" onClick={onPortal}>
-                هل أنت ولي أمر؟ ادخل من بوابة أولياء الأمور
-              </button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+
+          {/* ═══ عمود قصة العلامة (الجزء الثاني): المزايا والثقة ورابط التعريف ═══ */}
+          <div className="min-w-0 md:col-start-1 md:row-start-2 md:self-start md:pt-6">
+            {/* المزايا: بطاقات زجاجية داكنة كبطاقات أرقام الهبوط */}
+            <ul aria-label="أبرز مزايا المنصة" className="stagger grid gap-2.5 lg:gap-3">
+              {FEATURES.map((f) => (
+                <li key={f.label} className="auth-feature flex items-start gap-3 rounded-2xl p-3.5">
+                  <span className="auth-ico flex size-9 shrink-0 items-center justify-center rounded-xl">
+                    <f.icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-snug text-white/95">{f.label}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-white/60">{f.desc}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-white/60">
+              <ShieldCheck className="auth-accent mt-0.5 size-4 shrink-0" aria-hidden />
+              واجهة عربية أصيلة من اليمين إلى اليسار — بلا أي إعدادات لغوية
+            </p>
+            <a
+              href="/landing.html"
+              className="auth-btn-glass mt-4 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85"
+            >
+              تعرّف على المنصة
+              <ArrowLeft className="size-3.5" aria-hidden />
+            </a>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

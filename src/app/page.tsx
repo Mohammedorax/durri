@@ -1,7 +1,7 @@
 'use client';
 
 // الجذر: جهاز توجيه SPA على المسار / فقط، مع هيكل إداري عربي RTL واستجابة للجوال
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, type UIEvent } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api, ApiError, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE, errorMessage } from '@/lib/api-client';
 import { useAuthStore, applyBrandTheme, applyFavicon, type Assignment } from '@/lib/store';
@@ -43,7 +43,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { BookOpen, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, GraduationCap, ShieldCheck, Search, Languages } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, GraduationCap, ShieldCheck, Search, Languages } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -106,6 +106,12 @@ function App() {
   useEffect(() => {
     if (!session && !ready) loadMe();
   }, [session, ready, loadMe]);
+
+  // التنقل بين الدخول والبوابة والتطبيق يبدأ من أعلى الصفحة — لا يورث تمرير الشاشة السابقة
+  const signedIn = !!session;
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [route, signedIn]);
 
   // بوابة ولي الأمر مستقلة تماماً عن جلسة الموظفين
   if (route.startsWith('#/portal')) {
@@ -178,6 +184,35 @@ function Shell({ route }: { route: string }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => { pushRecentNav(currentKey); }, [currentKey]);
 
+  // حاوية التمرير الرئيسية: تبدأ من الأعلى عند كل تنقل، ويظهر زر «العودة للأعلى» بعد النزول
+  const mainRef = useRef<HTMLElement>(null);
+  const [showTop, setShowTop] = useState(false);
+  const showTopRef = useRef(false);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    // تصفير فوري لا يمر بحركة التمرير الناعمة المفعّلة على الحاوية
+    const previous = el.style.scrollBehavior;
+    el.style.scrollBehavior = 'auto';
+    el.scrollTop = 0;
+    el.style.scrollBehavior = previous;
+    showTopRef.current = false;
+    setShowTop(false);
+  }, [currentKey]);
+  const onMainScroll = (e: UIEvent<HTMLElement>) => {
+    const next = e.currentTarget.scrollTop > 360;
+    if (next !== showTopRef.current) {
+      showTopRef.current = next;
+      setShowTop(next);
+    }
+  };
+  const scrollMainToTop = () => {
+    const el = mainRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   // تسجيل الخروج يمسح الذاكرة كلها: مستخدم آخر على الجهاز نفسه لا يرى قوائم سابقه من الكاش
   const doLogout = async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -233,7 +268,7 @@ function Shell({ route }: { route: string }) {
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side={dir === 'rtl' ? 'right' : 'left'} dir={dir} className="glass-panel w-72 overflow-y-auto flex flex-col">
+              <SheetContent side={dir === 'rtl' ? 'right' : 'left'} dir={dir} className="glass-panel w-72 overflow-y-auto overscroll-contain flex flex-col">
                 <SheetTitle className="flex items-center gap-2">
                   {session.identity?.logoUrl ? (
                     <img src={session.identity.logoUrl} alt="شعار المجمع" className="size-6 rounded-md border bg-white object-contain" />
@@ -336,13 +371,13 @@ function Shell({ route }: { route: string }) {
         </div>
       </header>
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* القائمة الجانبية للشاشات الكبيرة: عرضان — لوحة كاملة أو قضيب أيقونات، والانتقال ناعم */}
         <aside className={`glass-chrome relative hidden md:flex shrink-0 border-e transition-[width] duration-300 ease-[var(--ease-soft)] ${rail ? 'w-[4.75rem]' : 'w-60'}`}>
           {/* شعرة الهوية الرأسية: امتداد لشعرة الترويسة يربط تقسيم الشاشة بالهوية */}
           <div className="pointer-events-none absolute inset-y-0 end-0 w-[2px] bg-gradient-to-b from-brand/60 via-brand/25 to-transparent" aria-hidden />
           <div className="sticky top-14 flex h-full w-full flex-col p-3">
-            <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1">
               <NavList items={items} currentKey={currentKey} rail={rail} />
             </div>
             {/* مفتاح العرض: لوحة ↔ قضيب — في ذيل القائمة كعرف واجهات سطح المكتب */}
@@ -361,7 +396,11 @@ function Shell({ route }: { route: string }) {
           </div>
         </aside>
 
-        <main className="flex-1 min-h-0 min-w-0 overflow-y-auto p-3 md:px-8 md:py-6 max-w-full scroll-pt-24 md:scroll-pt-28">
+        <main
+          ref={mainRef}
+          onScroll={onMainScroll}
+          className="app-scroll flex-1 min-h-0 min-w-0 overflow-y-auto p-3 md:px-8 md:py-6 max-w-full scroll-pt-24 md:scroll-pt-28 scroll-pb-24"
+        >
           {/* مفتاح المسار يعيد تركيب الشاشة فتدخل بحركة منسّقة عند كل تنقل */}
           <ScreenBoundary key={currentKey}>
             <div className="animate-enter">
@@ -370,6 +409,26 @@ function Shell({ route }: { route: string }) {
           </ScreenBoundary>
         </main>
       </div>
+
+      {/* العودة للأعلى: يظهر بعد النزول في منطقة التمرير ويعيد إليها الصعود بسلاسة */}
+      <button
+        type="button"
+        onClick={(e) => {
+          scrollMainToTop();
+          // لا يبقى التركيز على زر سيختفي عند الأعلى — يعود إلى بند التنقل النشط إن وُجد
+          const active = document.querySelector<HTMLElement>('nav a[aria-current="page"]');
+          if (active) active.focus({ preventScroll: true });
+          else e.currentTarget.blur();
+        }}
+        aria-label="العودة إلى أعلى الصفحة"
+        title="العودة إلى الأعلى"
+        tabIndex={showTop ? 0 : -1}
+        aria-hidden={!showTop}
+        style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+        className={`glass-chrome fixed end-5 z-30 flex size-10 items-center justify-center rounded-full border text-brand shadow-lg transition-[opacity,transform] duration-300 ease-[var(--ease-soft)] motion-reduce:transition-none ${showTop ? 'opacity-100 translate-y-0' : 'pointer-events-none translate-y-2 opacity-0'}`}
+      >
+        <ArrowUp className="size-4" aria-hidden />
+      </button>
 
       {/* لوحة الأوامر العالمية — تعيش داخل Shell فترث الجلسة والصلاحيات والنطاقات */}
       <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} items={items} currentKey={currentKey}

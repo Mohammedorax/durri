@@ -3,7 +3,7 @@
 // بوابة ولي الأمر: دخول بالرمز + عرض المعلومات المصرح بها فقط
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,7 @@ import { applyBrandTheme, applyFavicon } from '@/lib/store';
 import { ATTENDANCE_LABELS, GRADE_LABELS, SESSION_TYPE_LABELS, dateAr, surahName } from '@/lib/format';
 import { StatCard, StatusBadge } from '@/components/shared';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { BookOpen, LogOut, Loader2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, LogOut, Loader2, ShieldCheck } from 'lucide-react';
 
 interface Overview {
   student: { name: string; studentCode: string; mosqueName: string; halaqahName: string | null; teacherName: string | null; levelName: string | null };
@@ -63,6 +63,11 @@ export function PortalApp() {
     setToken('');
   };
 
+  // التنقل بين شاشات البوابة يبدأ من أعلى الصفحة دائماً
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [stage]);
+
   // محاولة استعادة الجلسة عند أول تحميل — في تأثير لا في مُهيّئ الحالة (الأثر الجانبي في المُهيّئ يتكرر ويُشوّه SSR)
   const restored = useRef(false);
   useEffect(() => {
@@ -91,44 +96,84 @@ export function PortalApp() {
 
   if (stage === 'login') {
     return (
-      // أرضية المخطوطة نفسها المستخدمة في دخول الموظفين — هوية واحدة في الواجهتين، مع main+h1 لمعالم ARIA
-      <main className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-softer to-background pattern-soft p-4">
-        <Card className="w-full max-w-md shadow-xl shadow-brand/5 animate-pop">
-          <CardHeader className="text-center">
-            {brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="شعار المجمع" className="mx-auto mb-3 size-14 rounded-2xl border bg-white object-contain p-1 shadow-sm rotate-3 hover:rotate-0 transition-transform duration-300" />
-            ) : (
-              <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-bl from-brand to-brand-strong shadow-md shadow-brand/20 rotate-3 hover:rotate-0 transition-transform duration-300">
-                <BookOpen className="size-7 text-brand-contrast" aria-hidden />
-              </div>
-            )}
-            <h1 className="font-display text-2xl font-bold">بوابة أولياء الأمور</h1>
-            <div className="khat mx-auto mt-1 w-28" aria-hidden />
-            <CardDescription className="mt-2">
-              {brand.organizationName ? `${brand.organizationName} — ` : ''}{brand.academicYear ? `العام ${brand.academicYear} — ` : ''}
-              {brand.welcomeText || 'ادخل برمز الدخول الذي سلمته لك الإدارة'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={login} className="space-y-4" aria-label="دخول بوابة ولي الأمر">
-              <div className="space-y-1.5">
-                <Label htmlFor="token">رمز الدخول</Label>
-                <Input id="token" value={token} onChange={(e) => setToken(e.target.value)} required
-                  dir="ltr" className="text-center font-mono tracking-widest uppercase" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
-              </div>
-              {error ? (
-                <p role="alert" className="text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">{error}</p>
-              ) : null}
-              <Button type="submit" className="w-full bg-brand hover:bg-brand-strong" disabled={busy}>
-                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                دخول
-              </Button>
-            </form>
-            <p className="mt-4 text-xs text-muted-foreground text-center">
-              الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.
-            </p>
-          </CardContent>
-        </Card>
+      // بوابة أولياء الأمور بروح صفحة الهبوط: البلاطة الداكنة نفسها وبطاقة زجاجية داكنة، مع main+h1 لمعالم ARIA
+      <main dir="rtl" className="relative min-h-dvh overflow-x-clip bg-background px-3 py-5 sm:px-5 sm:py-8 lg:px-8">
+        <section
+          aria-labelledby="portal-title"
+          className="auth-slab dark relative isolate mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-5xl items-center overflow-hidden border border-white/10 sm:min-h-[calc(100dvh-4rem)]"
+        >
+          <div aria-hidden className="auth-glow pointer-events-none absolute inset-0" />
+          <div aria-hidden className="auth-stars pointer-events-none absolute inset-0" />
+          <span aria-hidden className="auth-bigword pointer-events-none absolute">اقرأ</span>
+
+          <div className="relative z-10 grid w-full items-center gap-8 px-5 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:gap-8 md:px-10 md:py-12 lg:gap-14 lg:px-14 lg:py-16">
+            {/* عمود التعريف بالبوابة */}
+            <div className="min-w-0">
+              <p className="auth-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
+                <span aria-hidden className="text-[11px]">✦</span>
+                {brand.academicYear ? `العام الدراسي ${brand.academicYear} · ` : ''}بوابة أولياء الأمور
+              </p>
+              <h1 id="portal-title" className="auth-display mt-4 font-display font-bold [text-wrap:balance]">
+                تابِع تقدّم ابنك في الحلقة، من هاتفك
+              </h1>
+              <p className="auth-lead mt-5 max-w-[52ch]">
+                أدخل رمز الدخول الخاص الذي سلّمته لك الإدارة لعرض الحضور وجلسات التسميع والخطط الدراسية — بخصوصية تامة، ولا يظهر الرمز مرة أخرى بعد إصداره.
+              </p>
+              <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-white/60">
+                <ShieldCheck className="auth-accent mt-0.5 size-4 shrink-0" aria-hidden />
+                الرمز شخصي ومرتبط بالطالب وحده — احتفظ به ولا تشاركه.
+              </p>
+              <a href="#/" className="auth-btn-glass mt-5 inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white/85">
+                دخول الموظفين
+                <ArrowLeft className="size-3.5" aria-hidden />
+              </a>
+            </div>
+
+            {/* بطاقة إدخال الرمز */}
+            <Card className="auth-card animate-pop mx-auto w-full max-w-md justify-self-center gap-0 rounded-3xl py-0 text-white md:mx-0">
+              <CardHeader className="items-center gap-0 px-5 pb-0 pt-6 text-center sm:px-7 sm:pt-8">
+                {brand.logoUrl ? (
+                  <img
+                    src={brand.logoUrl}
+                    alt="شعار المجمع"
+                    className="size-14 rounded-2xl border border-white/15 bg-white object-contain p-1 shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2"
+                  />
+                ) : (
+                  <span className="auth-mark flex size-14 items-center justify-center rounded-2xl motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-rotate-2">
+                    <BookOpen className="size-7" aria-hidden />
+                  </span>
+                )}
+                <h2 className="mt-4 font-display text-xl font-bold text-white sm:text-2xl">بوابة أولياء الأمور</h2>
+                <div aria-hidden className="auth-khat mx-auto mt-2 w-28" />
+                <p className="mt-2 text-sm leading-relaxed text-white/70">
+                  {brand.organizationName ? `${brand.organizationName} — ` : ''}{brand.academicYear ? `العام ${brand.academicYear} — ` : ''}
+                  {brand.welcomeText || 'ادخل برمز الدخول الذي سلمته لك الإدارة'}
+                </p>
+              </CardHeader>
+              <CardContent className="px-5 pb-6 pt-5 sm:px-7 sm:pb-7">
+                <form onSubmit={login} className="space-y-4" aria-label="دخول بوابة ولي الأمر">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="token" className="text-white/80">رمز الدخول</Label>
+                    <Input id="token" value={token} onChange={(e) => setToken(e.target.value)} required
+                      dir="ltr" className="text-center font-mono tracking-wider text-[13px] placeholder:text-[11px] sm:text-sm sm:placeholder:text-xs" placeholder="XXXX-XXXXXX-XXXXXX-XXXXXX-XXXX" />
+                  </div>
+                  {error ? (
+                    <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">{error}</p>
+                  ) : null}
+                  <Button type="submit" className="auth-submit w-full rounded-full" disabled={busy} aria-busy={busy}>
+                    <span className="flex-1 text-center text-[15px] font-bold">دخول</span>
+                    <span aria-hidden className="auth-submit-ico flex size-10 shrink-0 items-center justify-center rounded-full">
+                      {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
+                    </span>
+                  </Button>
+                </form>
+                <p className="mt-4 border-t border-white/10 pt-4 text-center text-[11px] leading-relaxed text-white/65">
+                  الرمز شخصي ومرتبط بابنك وحده، ولا يُعرض مرة أخرى بعد إصداره — احتفظ به.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
       </main>
     );
   }
