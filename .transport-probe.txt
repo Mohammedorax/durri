@@ -1,7 +1,0 @@
-line1:[main]
-line2:[mosqueId]
-line3:[[main]]
-line4:[[halaqa]]
-line5:@@M@@
-line6:@@H@@
-line7:plain
