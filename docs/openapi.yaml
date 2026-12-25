@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: دُرِّي — منصة إدارة مراكز تحفيظ القرآن الكريم — API
+  title: دورّي — منصة إدارة مراكز تحفيظ القرآن الكريم — API
   version: 1.0.0
   description: |
     واجهات API للمنصة. المصادقة عبر كوكي جلسة httpOnly (qh_staff_session للموظفين، qh_portal_session لبوابة ولي الأمر).
@@ -21,6 +21,9 @@ tags:
   - name: data
   - name: portal
   - name: audit
+  - name: notifications
+  - name: payroll
+  - name: system
 paths:
   /api/auth/login:
     post:
@@ -61,6 +64,46 @@ paths:
               required: [assignmentId]
               properties: { assignmentId: { type: string } }
       responses: { '200': { description: تم التبديل }, '404': { $ref: '#/components/responses/ApiError' } }
+  /api/auth/2fa:
+    get:
+      tags: [auth]
+      summary: "حالة المصادقة الثنائية للحساب الحالي (ذاتية الخدمة — بلا صلاحية إدارة)"
+      responses: { '200': { description: '{ enabled, pending, confirmedAt } — pending يعني إعداداً بدأ ولم يُؤكد برمز صحيح بعد' }, '401': { $ref: '#/components/responses/ApiError' } }
+  /api/auth/2fa/setup:
+    post:
+      tags: [auth]
+      summary: "بدء التفعيل بإثبات كلمة المرور — يولّد مفتاحاً معلّقاً حتى التأكيد (409 إن كانت مفعّلة، 429 حد المحاولات)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [password], properties: { password: { type: string, minLength: 1, maxLength: 128 } } }
+      responses: { '200': { description: '{ secret, otpauthUri } — المفتاح يُعرض الآن فقط' }, '401': { $ref: '#/components/responses/ApiError' }, '409': { $ref: '#/components/responses/ApiError' }, '429': { $ref: '#/components/responses/ApiError' } }
+  /api/auth/2fa/enable:
+    post:
+      tags: [auth]
+      summary: "تأكيد التفعيل برمز TOTP صحيح ضد المفتاح المعلّق — رموز الاسترداد العشرة تُعرض مرة واحدة هنا فقط"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string, minLength: 4, maxLength: 20 } } }
+      responses: { '200': { description: '{ enabled: true, recoveryCodes }' }, '401': { $ref: '#/components/responses/ApiError' }, '409': { $ref: '#/components/responses/ApiError' }, '429': { $ref: '#/components/responses/ApiError' } }
+  /api/auth/2fa/disable:
+    post:
+      tags: [auth]
+      summary: "إلغاء المصادقة الثنائية — يتطلب كلمة المرور ورمزاً ثانياً سارياً (TOTP أو رمز استرداد)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, code]
+              properties:
+                password: { type: string, minLength: 1, maxLength: 128 }
+                code: { type: string, minLength: 4, maxLength: 20 }
+      responses: { '200': { description: '{ enabled: false } — يمسح المفتاح ورموز الاسترداد' }, '401': { $ref: '#/components/responses/ApiError' }, '409': { $ref: '#/components/responses/ApiError' }, '429': { $ref: '#/components/responses/ApiError' } }
   /api/complexes:
     get:
       tags: [orgs]
@@ -109,6 +152,20 @@ paths:
     post: { tags: [users], summary: "أرشفة مستخدم", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
   /api/users/{id}/assignments:
     post: { tags: [users], summary: "إضافة تعيين دور ونطاق (يتحقق من صحة العلاقات)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '201': { description: أُضيف } } }
+  /api/users/{id}/password:
+    post:
+      tags: [users]
+      summary: "إعادة تعيين كلمة مرور مستخدم (مدير النظام) — بلا قيمة تُولَّد مؤقتة تُعرض مرة واحدة وتُبطل كل جلساته الحية"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { newPassword: { type: string, minLength: 8, maxLength: 128 } } }
+      responses: { '200': { description: '{ temporary, password } — كلمة المرور تُعاد مرة واحدة ولا تُخزَّن نصاً' }, '404': { $ref: '#/components/responses/ApiError' } }
+  /api/users/{id}/two-factor:
+    delete: { tags: [users], summary: "مسح المصادقة الثنائية إدارياً — فك حجز مستخدم فقد مصادقه ورموز الاسترداد معاً (يمسح المفتاح وكل رموز الاسترداد ويوقف التفعيل)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: '{ ok: true }' }, '400': { $ref: '#/components/responses/ApiError' }, '404': { $ref: '#/components/responses/ApiError' } } }
+  /api/users/{id}/restore:
+    post: { tags: [users], summary: "استرجاع مستخدم مؤرشف (مدير النظام) — يعود نشطاً", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: '{ ok: true }' }, '400': { $ref: '#/components/responses/ApiError' }, '404': { $ref: '#/components/responses/ApiError' } } }
   /api/assignments/{id}:
     delete: { tags: [users], summary: "إلغاء تعيين (يُبطل الجلسات المعتمدة عليه)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
   /api/teachers:
@@ -159,6 +216,10 @@ paths:
   /api/sessions:
     get: { tags: [learning], summary: "جلسات التسميع (فلاتر: halaqahId, studentId, type, from, to)", responses: { '200': { description: قائمة } } }
     post: { tags: [learning], summary: "تسجيل جلسة حفظ/مراجعة/تلقين", responses: { '201': { description: أُنشئ } } }
+    delete:
+      tags: [auth]
+      summary: "إبطال كل جلسات الدخول للمستخدم الحالي عدا الجلسة الحالية (خروج من بقية الأجهزة)"
+      responses: { '200': { description: '{ ok: true, revoked } — عدد الجلسات المبطلة' }, '401': { $ref: '#/components/responses/ApiError' } }
   /api/sessions/{id}:
     patch: { tags: [learning], summary: "تعديل جلسة", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
   /api/sessions/{id}/archive:
@@ -170,102 +231,149 @@ paths:
   /api/attendance:
     get: { tags: [learning], summary: "سجل الحضور", responses: { '200': { description: قائمة } } }
   /api/plans:
-    get: { tags: [learning], summary: "بنود الخطط الفردية", responses: { '200': { description: قائمة } } }
+    get:
+      tags: [learning]
+      summary: "بنود الخطط الفردية"
+      parameters:
+        - { name: studentId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, IN_PROGRESS, DONE] } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: pageSize, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [targetDate, status] } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+      responses: { '200': { description: قائمة } }
     post: { tags: [learning], summary: "إضافة بند خطة", responses: { '201': { description: أُنشئ } } }
     patch: { tags: [learning], summary: "تعديل بند خطة (?id=)", responses: { '200': { description: عُدل } } }
     delete: { tags: [learning], summary: "حذف بند خطة (?id=)", responses: { '200': { description: حُذف } } }
-  /api/activities:
-    get: { tags: [activities], summary: "الأنشطة والمسابقات والفعاليات", responses: { '200': { description: قائمة } } }
-    post: { tags: [activities], summary: "إنشاء نشاط", responses: { '201': { description: أُنشئ } } }
-  /api/activities/{id}:
-    patch: { tags: [activities], summary: "تعديل نشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: عُدل } } }
-  /api/activities/{id}/manage:
-    get: { tags: [activities], summary: "مشاركو النشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: قائمة } } }
-    put: { tags: [activities], summary: "تحديث المشاركين والنتائج", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
-    post: { tags: [activities], summary: "أرشفة/استرجاع نشاط", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: تم } } }
-  /api/settings:
-    get: { tags: [settings], summary: "أقسام الإعدادات الفعالة (عام ← مجمع) أو الحقول المخصصة (?fields=1)", responses: { '200': { description: الإعدادات } } }
-    post: { tags: [settings], summary: "معاينة تغيير قسم قبل الحفظ (?action=preview)", responses: { '200': { description: قبل/بعد } } }
-    put: { tags: [settings], summary: "حفظ قسم أو حقول مخصصة أو استرجاع افتراضي (?action=fields|reset)", responses: { '200': { description: تم } } }
-  /api/reports:
-    get: { tags: [reports], summary: "التقارير (?type=summary|students|attendance|grades)", responses: { '200': { description: التقرير } } }
-  /api/import:
-    post: { tags: [data], summary: "معاينة استيراد CSV أو تنفيذها (?action=commit)", responses: { '200': { description: معاينة/تقرير } } }
-    get: { tags: [data], summary: "تقرير مهمة استيراد (?jobId=)", responses: { '200': { description: التقرير } } }
-  /api/export:
-    get: { tags: [data], summary: "تصدير CSV من قاعدة البيانات (?entity=students|sessions|attendance)", responses: { '200': { description: ملف CSV } } }
-  /api/tokens:
-    get: { tags: [portal], summary: "قائمة رموز أولياء الأمور (بدون تجزئات)", responses: { '200': { description: قائمة } } }
-    post: { tags: [portal], summary: "إصدار رمز (يُعاد خاماً مرة واحدة) أو تدويره (?action=rotate)", responses: { '201': { description: الرمز الخام } } }
-    delete: { tags: [portal], summary: "إلغاء رمز وجلسته", responses: { '200': { description: تم } } }
-  /api/guardians:
-    get: { tags: [portal], summary: "قائمة أولياء الأمور داخل النطاق مع الأبناء المرتبطين", responses: { '200': { description: قائمة } } }
+  /api/plan-templates:
+    get:
+      tags: [learning]
+      summary: "قوالب الخطط (plan-templates:read — المؤرشفة تُعرض بـ ?archived=1)"
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: pageSize, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [name, createdAt] } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: archived, in: query, schema: { type: string, enum: ['1'] } }
+      responses: { '200': { description: قائمة } }
     post:
-      tags: [portal]
-      summary: "إنشاء حساب ولي أمر مع ربط اختياري بطالب داخل النطاق"
+      tags: [learning]
+      summary: "تصميم قالب خطة: بنود وأعمدة متابعة (plan-templates:manage)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanTemplateInput' }
+      responses: { '201': { description: أُنشئ القالب } }
+  /api/plan-templates/{id}:
+    get: { tags: [learning], summary: "تفاصيل قالب (الصفوف والأعمدة)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: القالب }, '404': { $ref: '#/components/responses/ApiError' } } }
+    patch:
+      tags: [learning]
+      summary: "تعديل قالب كاملاً أو أرشفته/استرجاعه سريعاً (?archived=1|0) — الخطط الصادرة عنه بقيت بصورها"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: archived, in: query, schema: { type: string, enum: ['1', '0'] } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanTemplateInput' }
+      responses: { '200': { description: عُدل أو أُرشف }, '404': { $ref: '#/components/responses/ApiError' } }
+    delete: { tags: [learning], summary: "حذف قالب — الخطط الصادرة عنه بقيت بصورها", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: '{ ok: true }' }, '404': { $ref: '#/components/responses/ApiError' } } }
+  /api/student-plans:
+    get:
+      tags: [learning]
+      summary: "خطط الطلاب (plans:read — فلاتر: studentId, halaqahId, status)"
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: studentId, in: query, schema: { type: string } }
+        - { name: halaqahId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, COMPLETED, ARCHIVED] } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: pageSize, in: query, schema: { type: integer } }
+        - { name: sort, in: query, schema: { type: string, enum: [startDate, createdAt, student] } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+      responses: { '200': { description: قائمة } }
+    post:
+      tags: [learning]
+      summary: "إصدار خطط من قالب لطالب واحد أو لكل طلاب حلقة (plans:manage — studentId أو halaqahId ليس كليهما)"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name, username, password]
+              required: [templateId, startDate]
               properties:
-                name: { type: string }
-                username: { type: string }
-                password: { type: string }
-                phone: { type: string, nullable: true }
-                studentId: { type: string, nullable: true }
-                relation: { type: string, nullable: true }
-      responses: { '201': { description: أُنشئ }, '409': { $ref: '#/components/responses/ApiError' } }
-  /api/guardians/{id}/links:
-    post:
-      tags: [portal]
-      summary: "ربط ولي أمر بطالب (فحص النطاق والتكرار، ويوسع نطاق الحساب عند الحاجة)"
+                templateId: { type: string }
+                studentId: { type: string }
+                halaqahId: { type: string }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date, nullable: true }
+                notes: { type: string, maxLength: 500, nullable: true }
+      responses: { '201': { description: '{ planIds, createdCount, skippedCount } — التخطي لمن له خطة نشطة' }, '400': { $ref: '#/components/responses/ApiError' }, '404': { $ref: '#/components/responses/ApiError' } }
+  /api/student-plans/{id}:
+    get: { tags: [learning], summary: "خطة طالب بتفاصيلها الكاملة (الصفوف والأعمدة والتسجيلات)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: الخطة }, '404': { $ref: '#/components/responses/ApiError' } } }
+    patch:
+      tags: [learning]
+      summary: "تحديث حالة خطة أو تاريخ انتهائها أو ملاحظاتها (plans:manage)"
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [studentId], properties: { studentId: { type: string }, relation: { type: string, nullable: true } } }
-      responses: { '201': { description: أُضيف الربط }, '409': { $ref: '#/components/responses/ApiError' } }
-    delete:
-      tags: [portal]
-      summary: "فصل ربط ولي أمر عن طالب (?studentId=)"
-      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: studentId, in: query, required: true, schema: { type: string } }]
-      responses: { '200': { description: تم } }
-  /api/portal:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [ACTIVE, COMPLETED, ARCHIVED] }
+                endDate: { type: string, format: date, nullable: true }
+                notes: { type: string, maxLength: 500, nullable: true }
+      responses: { '200': { description: عُدلت }, '404': { $ref: '#/components/responses/ApiError' } }
+    delete: { tags: [learning], summary: "حذف خطة مع تسجيلاتها (plans:manage)", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: '{ ok: true }' }, '404': { $ref: '#/components/responses/ApiError' } } }
+  /api/student-plans/{id}/entries:
     post:
-      tags: [portal]
-      summary: "دخول بوابة ولي الأمر بالرمز أو خروج (?action=logout)"
+      tags: [learning]
+      summary: "تسجيل تنفيذ بند في خطة (plans:manage): تاريخ + قيم أعمدة المتابعة + ملاحظة"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [token], properties: { token: { type: string } } }
-      responses: { '200': { description: دخول ناجح }, '401': { $ref: '#/components/responses/ApiError' }, '429': { $ref: '#/components/responses/ApiError' } }
-    get: { tags: [portal], summary: "بيانات الطالب المصرح بها (?action=overview)", responses: { '200': { description: التقدم والجلسات والحضور }, '401': { $ref: '#/components/responses/ApiError' } } }
-  /api/me/progress:
-    get: { tags: [auth], summary: "تقدم الطالب المسجل نفسه", responses: { '200': { description: التقدم } } }
-  /api/audit:
-    get: { tags: [audit], summary: "سجل التدقيق والأحداث الأمنية (audit:read — قراءة فقط)", responses: { '200': { description: قائمة } } }
-  /api/permissions:
-    get: { tags: [audit], summary: "مصفوفة الصلاحيات لكل دور (توثيقية)", responses: { '200': { description: المصفوفة } } }
-  /api/identity:
-    get: { tags: [settings], summary: "سمة الهوية العامة غير الحساسة — تطبقها شاشة الدخول والبوابة قبل المصادقة", responses: { '200': { description: '{ theme }' } } }
-  /api/dropdowns:
-    get: { tags: [orgs], summary: "قوائم منسدلة مقيّدة بالنطاق", responses: { '200': { description: مجمعات/مساجد/مستويات/حلقات } } }
-components:
-  responses:
-    ApiError:
-      description: خطأ برسالة عربية
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              error:
-                type: object
-                properties:
-                  code: { type: string }
-                  message: { type: string }
+            schema:
+              type: object
+              required: [rowId, date]
+              properties:
+                rowId: { type: string }
+                date: { type: string, format: date }
+                note: { type: string, maxLength: 300, nullable: true }
+                fields:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [columnId, value]
+                    properties:
+                      columnId: { type: string }
+                      value: { type: string, maxLength: 200 }
+      responses: { '201': { description: أُنشئ التسجيل }, '400': { $ref: '#/components/responses/ApiError' } }
+    delete:
+      tags: [learning]
+      summary: "حذف تسجيل تنفيذ (?entryId=)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: entryId, in: query, required: true, schema: { type: string } }]
+      responses: { '200': { description: '{ ok: true }' }, '400': { $ref: '#/components/responses/ApiError' } }
+  /api/student-plans/{id}/rows/{rowId}:
+    patch:
+      tags: [learning]
+      summary: "تعديل بند في خطة طالب (plans:manage): تخصيص فردي للطالب لا يمس القالب ولا الخطط الأخرى"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: rowId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, maxLength: 200 }
+                kind: { type: string, enum: [MEMORIZE, REVIEW, CUMULATIVE, OTHER] }
+                target: { type: string, maxLength: 200, nullable: true }
+                frequency: { type: string, enum: [DAILY, WEEKLY, MONTHLY, ONCE] }
+                required: { type: boolean }
+      responses: { '200': { description: عُدل البند }, '404': { $ref: '#/components/responses/ApiError' } }
